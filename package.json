@@ -1,0 +1,12 @@
+{
+  "name": "repo-racer",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "esbuild src/main.js --bundle --format=esm --target=es2022 --outfile=jogo.js --servedir=. --serve=127.0.0.1:8080",
+    "build": "esbuild src/main.js src/estilo.css --bundle --minify --format=esm --target=es2022 --external:./assets/* --outdir=. --entry-names=jogo"
+  },
+  "devDependencies": { "esbuild": "0.28.0", "three": "0.187.0" }
+}

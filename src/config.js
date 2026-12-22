@@ -1,40 +1,49 @@
-/* Dados do mundo: repositorios, posicoes e carros. */
+/* Dados do jogo. Para incluir um projeto, basta acrescentar uma linha em REPOS. */
+const GH = 'https://github.com/FrancosCorporation';
+
 export const REPOS = [
-  { name: 'PERFIL', desc: 'Todos os projetos, curriculo e contato', url: 'https://github.com/FrancosCorporation', color: 0xffffff },
-  { name: 'brightness-control', desc: 'Controle de brilho de monitores no Linux (DDC/CI + xrandr) com GTK3', url: 'https://github.com/FrancosCorporation/brightness-control', color: 0x00e5ff },
-  { name: 'ds4linux', desc: 'Emulador de DualShock 4 para Linux com editor de perfis', url: 'https://github.com/FrancosCorporation/ds4linux', color: 0x39ff88 },
-  { name: 'FrancosVox', desc: 'Ditado por voz pt-BR no Linux com GPU Vulkan e OSD', url: 'https://github.com/FrancosCorporation/FrancosVox', color: 0xff2d95 },
-  { name: 'condominio_api', desc: 'API REST multi-tenant de gestao condominial (.NET + MongoDB)', url: 'https://github.com/FrancosCorporation/condominio_api', color: 0xffb300 },
-  { name: 'api_mongodb_query_money', desc: 'API Spring Boot + MongoDB para dados da B3', url: 'https://github.com/FrancosCorporation/api_mongodb_query_money', color: 0x7c4dff },
-  { name: 'api_django_vendas', desc: 'API de vendas em Django com token e reCAPTCHA', url: 'https://github.com/FrancosCorporation/api_django_vendas', color: 0x00b894 },
-  { name: 'api_nest_run_container', desc: 'API NestJS pronta para rodar em container Docker', url: 'https://github.com/FrancosCorporation/api_nest_run_container', color: 0xe0234e },
-  { name: 'analisador_csv', desc: 'Analisador de CSV para Data Science em Java (projeto integrador)', url: 'https://github.com/FrancosCorporation/projeto_integrador_analisador_csv', color: 0x4dd0e1 },
-  { name: 'doben_eccomerce', desc: 'Vitrine de e-commerce em Next.js 13 + TypeScript', url: 'https://github.com/FrancosCorporation/doben_eccomerce_store', color: 0xf7df1e },
-  { name: 'recruiters-example', desc: 'Aplicacao full stack de exemplo para recrutadores', url: 'https://github.com/FrancosCorporation/recruiters-apllication-example', color: 0xff7043 },
-  { name: 'jogo_da_velha_ia', desc: 'Jogo da velha com IA em Java', url: 'https://github.com/FrancosCorporation/jogo_da_velha_ia', color: 0x9ccc65 },
-  { name: 'chat_criptografado', desc: 'Chat P2P com criptografia em Java', url: 'https://github.com/FrancosCorporation/chat_criptografado', color: 0xba68c8 }
+  { name: 'brightness-control', desc: 'Brilho de monitores no Linux', url: `${GH}/brightness-control`, color: 0x00a7c7 },
+  { name: 'ds4linux', desc: 'Controle de PS4 no Linux', url: `${GH}/ds4linux`, color: 0x2457d6 },
+  { name: 'FrancosVox', desc: 'Ditado por voz em português', url: `${GH}/FrancosVox`, color: 0xd81e5b },
+  { name: 'condominio_api', desc: 'Gestão de condomínios em .NET', url: `${GH}/condominio_api`, color: 0xf2a007 },
+  { name: 'api_django_vendas', desc: 'API de vendas em Django', url: `${GH}/api_django_vendas`, color: 0x0c8f5a },
+  { name: 'api_nest_run_container', desc: 'NestJS pronto para container', url: `${GH}/api_nest_run_container`, color: 0xc8102e },
+  { name: 'jogo_da_velha_ia', desc: 'Jogo da velha com IA', url: `${GH}/jogo_da_velha_ia`, color: 0x7a3ff2 },
+  { name: 'api_mongodb_query_money', desc: 'Consultas monetárias em MongoDB', url: `${GH}/api_mongodb_query_money`, color: 0x3a7d2c },
+  { name: 'analisador_csv', desc: 'Análise de CSV em Java', url: `${GH}/projeto_integrador_analisador_csv`, color: 0x1b6ca8 },
+  { name: 'doben_eccomerce_store', desc: 'Loja virtual em TypeScript', url: `${GH}/doben_eccomerce_store`, color: 0xe85d04 },
+  { name: 'recruiters-example', desc: 'Aplicação para recrutadores', url: `${GH}/recruiters-apllication-example`, color: 0x9b2226 },
+  { name: 'chat_criptografado', desc: 'Chat P2P com criptografia', url: `${GH}/chat_criptografado`, color: 0x3d405b },
+  { name: 'xadrez_ia', desc: 'Xadrez com IA no navegador', url: `${GH}/xadrez_ia`, color: 0xb08900 }
 ];
+export const PERFIL = GH;
 
-// O primeiro pad ficava em (40,40) — 5,6m do centro do laco: o disco e o
-// cartaz de 14m apareciam POR DENTRO do tubo, tapando a pista na ida e na
-// volta. Movido para (80,120), longe da estrutura.
-export const PAD_POS = [
-  [80, 120], [-40, -40], [40, -40], [120, -40], [120, 40], [120, 120], [40, 120],
-  [-40, 120], [-120, 120], [-120, 40], [-120, -40], [-40, -120], [40, -120]
-];
-
-export const PICKUP_POS = [
-  [-160, 40], [-160, -120], [-80, 40], [-80, -120],
-  [0, 40], [0, -40], [0, 120],
-  [80, 40], [80, -120], [160, 40], [160, -120],
-  [-40, 0], [40, 0], [120, 0], [-120, 160]
-];
-
-export const ROADS = [-160, -80, 0, 80, 160];
-export const WORLD_BOUND = 235;
-
+/* top: m/s · acc: m/s² · grip: aceleração lateral · drift: quanto o drift rende */
 export const CARS = [
-  { name: 'NEON', color: 0x00d5ff, glow: 0x00e5ff, accel: 1.0, max: 34, grip: 1.0, spec: 'equilibrado' },
-  { name: 'PHANTOM', color: 0xff2d95, glow: 0xff2d95, accel: 1.18, max: 40, grip: 0.85, spec: 'veloz, solta a traseira' },
-  { name: 'TANK', color: 0x39ff88, glow: 0x39ff88, accel: 0.9, max: 29, grip: 1.25, spec: 'firme e estavel' }
+  { name: 'Brisa', spec: 'Equilibrado', color: 0xd9230f, top: 74, acc: 19, grip: 38, drift: 1.0 },
+  { name: 'Marola', spec: 'Mais rápido na reta', color: 0x0d5c75, top: 78, acc: 17.5, grip: 34, drift: 1.0 },
+  { name: 'Falésia', spec: 'Drift rende mais nitro', color: 0xe8e4da, top: 72, acc: 20, grip: 36, drift: 1.45 }
 ];
+
+export const NIVEIS = [
+  { name: 'Fácil', skill: 0.83, elastico: 0.16 },
+  { name: 'Médio', skill: 0.865, elastico: 0.12 },
+  { name: 'Difícil', skill: 0.93, elastico: 0.07 }
+];
+
+export const VOLTAS = 3;
+/* Traçado: x, altura, z. O mar fica sempre do lado direito. */
+export const TRACADO = [
+  [-260, 6, 330], [-60, 6, 360], [150, 7, 340], [330, 10, 250], [400, 17, 90], [335, 27, -60],
+  [395, 39, -210], [300, 52, -340], [120, 60, -365], [15, 57, -255], [-70, 47, -150],
+  [-205, 37, -185], [-330, 30, -310], [-475, 23, -245], [-490, 16, -80], [-420, 12, 60],
+  [-465, 9, 200], [-405, 7, 305]
+];
+export const PONTE = [0.79, 0.885]; // trecho da volta, 0..1
+export const GALERIA = [0.355, 0.42];
+
+const q = new URLSearchParams(location.search);
+export const DEBUG = q.has('debug');
+export const FRACO = q.has('leve') || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+export const TOQUE = matchMedia('(pointer: coarse)').matches;
+export const CALMO = matchMedia('(prefers-reduced-motion: reduce)').matches;

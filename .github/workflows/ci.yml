@@ -18,11 +18,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check module syntax
+      - run: npm ci
+      - name: O pacote publicado corresponde ao codigo
         run: |
-          for f in src/*.js; do
-            cp "$f" /tmp/check.mjs
-            node --check /tmp/check.mjs
-          done
+          npm run build
+          git diff --exit-code -- jogo.js jogo.css
       - name: Build nginx image
         run: docker build --tag repo-racer:ci .

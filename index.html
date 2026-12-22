@@ -1,140 +1,21 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-<title>Repo Racer — FrancosCorporation</title>
-<link rel="stylesheet" href="./src/style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Repo Racer</title>
+<meta name="description" content="Corrida arcade numa ilha: três voltas do pôr do sol à noite, contra os repositórios da FrancosCorporation.">
+<meta property="og:title" content="Repo Racer">
+<meta property="og:description" content="Três voltas, do pôr do sol à noite. Os rivais são repositórios.">
+<meta property="og:image" content="https://francoscorporation.github.io/repo-racer/preview.jpg">
+<meta name="theme-color" content="#1a0f14">
+<link rel="icon" href="assets/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="jogo.css">
 </head>
 <body>
-<div id="hud">
-  <div id="title" class="box">
-    <h1>REPO RACER</h1>
-    <p>Dirija e explore os repositorios da <b>FrancosCorporation</b>.</p>
-    <p><b>WASD</b> dirigir &middot; <b>Shift</b> nitro &middot; <b>Espaco</b> derrapa &middot; <b>E</b> abre o repo / entra na fase &middot; <b>C</b> camera &middot; <b>M</b> som</p>
-  </div>
-  <div id="stats" class="box">
-    <div>EXPLORADOS <span class="big" id="visited">0</span>/<span id="total">0</span></div>
-    <div class="speed"><span id="speed">0</span> <span class="unit">km/h</span></div>
-    <div class="row"><span id="timer">00:00</span><span id="sound">som: on</span></div>
-    <div class="score-row"><span>PONTOS <span id="score">0</span></span><span id="combo"></span></div>
-    <div class="row"><span>MELHOR VOLTA</span><span id="loop-best">--</span></div>
-    <div class="row"><span>VOLTAS NA SESSÃO</span><span id="loop-laps">0</span></div>
-    <div class="row" id="brain-hud-row" style="display: none"><span>CÉREBRO</span><span id="brain-hud">--</span></div>
-    <div class="row" id="rival-count-row" style="display: none"><span>RIVAIS ATIVOS</span><span id="rival-count">0/0</span></div>
-    <div id="nitro-wrap"><div id="nitro"></div></div>
-  </div>
-  <div id="way" class="box">
-    <span class="label"><span id="way-label">PROXIMO</span> &middot; <span id="way-dist">--</span></span>
-    <div id="way-name" class="dist"></div>
-  </div>
-  <div id="bosshud" class="box">
-    <div class="row"><span class="boss-name">SEGV // CHEFÃO</span><span id="boss-hp-txt">100/100</span></div>
-    <div id="boss-hp-wrap"><div id="boss-hp"></div></div>
-    <div class="row"><span id="boss-hearts">&#9829; &#9829; &#9829;</span><span id="boss-time">1:30</span></div>
-  </div>
-  <canvas id="minimap" width="180" height="180"></canvas>
-  <div id="pad" class="box">
-    <h2 id="pad-name"></h2>
-    <p id="pad-desc"></p>
-    <span class="key">E</span> <span class="open" id="pad-open">abrir no GitHub</span>
-  </div>
-  <div id="phase" class="box">
-    <h2 id="phase-name"></h2>
-    <p id="phase-desc"></p>
-    <div class="lock" id="phase-lock"></div>
-    <div class="diff-row" id="diff-row">
-      <button class="diff d0" data-diff="0">FACIL · x1</button>
-      <button class="diff d1" data-diff="1">MEDIO · x2</button>
-      <button class="diff d2" data-diff="2">DIFICIL · x3</button>
-    </div>
-    <span class="key">E</span> <span class="open" id="phase-go">comecar no medio</span>
-  </div>
-  <div id="challenge" class="box">
-    <div class="row"><span class="pname" id="ch-name">FASE</span><span class="time" id="ch-time">0:00</span></div>
-    <div class="goal" id="ch-goal"></div>
-    <div class="row"><span id="ch-lives"></span><span class="prog" id="ch-prog"></span></div>
-    <div class="bar"><div id="ch-bar"></div></div>
-  </div>
-  <div id="toast"></div>
-</div>
-<div id="touch">
-  <div class="tbtn" id="t-left">&#9664;</div>
-  <div class="tbtn" id="t-right">&#9654;</div>
-  <div class="tbtn" id="t-gas">&#9650;</div>
-  <div class="tbtn" id="t-brake">&#9660;</div>
-  <div class="tbtn" id="t-nitro">N2O</div>
-  <div class="tbtn" id="t-hb">DERRAPA</div>
-</div>
-<div class="bar-cine top"></div>
-<div class="bar-cine bottom"></div>
-<div id="cine-card"><b></b><span></span></div>
-<div id="start">
-  <div class="kicker">FrancosCorporation apresenta</div>
-  <div class="logo">REPO RACER</div>
-  <div class="tag">Uma noite de chuva, uma cidade neon e um repositorio em cada praca.</div>
-  <details class="how">
-    <summary>Como jogar</summary>
-    <p>Pare numa praca iluminada e aperte <b>E</b> para abrir o projeto no GitHub. Os <b>circulos de fase</b> liberam desafios: aquecimento, portais, drift, caca, laco infinito e o chefao SEGV. Cada fase abre a proxima conforme a sua pontuacao.</p>
-  </details>
-  <div id="garage"></div>
-  <div id="brain">
-    <div class="b-row">
-      <span class="b-title">CÉREBRO DOS INIMIGOS</span>
-      <button id="brain-btn">CLÁSSICO</button>
-    </div>
-    <div id="brain-status">LLM local opcional — roda 100% no navegador (WebGPU), sem servidor e sem API. Os pesos baixam uma vez e ficam no cache.</div>
-  </div>
-  <div class="cta" id="go">DIRIGIR</div>
-  <div class="keys">WASD / setas &middot; shift nitro &middot; espaco derrapa &middot; E abre o repo &middot; C camera &middot; M som</div>
-</div>
-<div id="done">
-  <div class="big" id="done-title">MISSAO CUMPRIDA</div>
-  <div class="sub" id="done-sub1">Voce explorou os <b>13</b> projetos em <b id="done-time">--:--</b>.</div>
-  <div class="sub" id="done-best"></div>
-  <div class="sub" id="done-score"></div>
-  <button id="done-boss">ENFRENTAR O CHEFÃO</button>
-  <button id="done-retry">TENTAR DE NOVO</button>
-  <button id="again">JOGAR DE NOVO</button>
-  <a href="https://github.com/FrancosCorporation" target="_blank" rel="noopener">ABRIR O PERFIL</a>
-</div>
-<div id="phase-end">
-  <div class="big" id="pe-title">FASE COMPLETA</div>
-  <div class="sub" id="pe-sub"></div>
-  <div class="reward" id="pe-reward"></div>
-  <div class="btns">
-    <button id="pe-retry">TENTAR DE NOVO</button>
-    <button id="pe-close">SAIR</button>
-  </div>
-</div>
-
-<!-- SRI cobre os imports do Three.js e o bundle WebLLM; atualize hashes ao trocar as URLs pinadas. -->
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-  },
-  "integrity": {
-    "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js": "sha384-61S/Nu32S3E5+n+KpCOTb2eRYps6fVKm+9Gz1QBvSePFthb46f063Aa/qe/lykFZ",
-    "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/geometries/RoundedBoxGeometry.js": "sha384-S52/WAm3DaIIFna675h5dmavqea/akLlPFtPdnzgWWhnz+/nMqR6PPsSXPOd8Gpw",
-    "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js": "sha384-L+Ns9skCAqjab7aG8LH5VLknBCoENW7p37sOj39jnITwlWZFabWc29JwzgYf6ygy",
-    "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/RenderPass.js": "sha384-LwKrkOBAkmQ2KT4cv6P6q9Rb9L01GIFU34Zp16tGWZoBnrVuujfjpYZb7OxEMb0J",
-    "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js": "sha384-R734/7SvtqjjeteDKG4qcQA0adDCZ1ZcKfYUZsbVr9qqHGlgSXH9eNN4b3NIgwuc",
-    "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/ShaderPass.js": "sha384-zetU6HhR/vTtgSvnS9DE+GQPZhVT/ZOSLa/1+DSM6rkM9hvBgQWr9bCEosZt93ch",
-    "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/OutputPass.js": "sha384-RJJc+pg+Ue2ZwXlf8n78cPHMiHrqfr+AxxabF5vkXMXjNPF6nSUoqb20IQXkMo6c",
-    "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/SMAAPass.js": "sha384-KMSgC3atgu0arTMGveWOKuCxZdEbhymfjmW5QAg5Mocen0rPsHjqeHzl+YvV5HzJ",
-    "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/shaders/CopyShader.js": "sha384-kzVlcj2amFaRNIWZ5zE0PmIN+QTNWWvrgKk31S8N/7w0nf7Qq3xqxHRLbD2UPPSl",
-    "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/MaskPass.js": "sha384-SDM80tiGflO8UDV/QzR/mASjcc/+wF7KfRVFNHJUIPcTctwoPI8GoWVTlccZw7V4",
-    "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/Pass.js": "sha384-gSqIFh8vMmp1veyOysIS3KPVUl/A5JPefYvW4b89OeYeW0bwkrjN7qcC1h0XJK/K",
-    "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/shaders/LuminosityHighPassShader.js": "sha384-621kiA/kIdX8rtH6VU6+SwMVx+B8g7MQ6x0fei5dZVX3CQZSLkpOlglIk9sxE+/g",
-    "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/shaders/OutputShader.js": "sha384-fT4woAJJtXcAxElHG1cGfIZkiSxaj7u+24LHlfNVDZZ9aSjZvr2emMGPmcD9eF0V",
-    "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/shaders/SMAAShader.js": "sha384-gKkT3VUEC3lcM7aeYOfRRpYwB11FQYcpoV7hTu9c8E+Trmmzd1oOO5iwFoGFMKv/",
-    "https://esm.run/@mlc-ai/web-llm@0.2.85": "sha384-Mm7dSY3nLApwqmDSJX02YC/z4n0VrQYtYZn1tFGEJX9VhYDj82F1cfKbthC8Pjpu"
-  }
-}
-</script>
-<script type="module" src="./src/main.js"></script>
+<canvas id="tela"></canvas>
+<div id="ui"></div>
+<div id="carga">Repo Racer</div>
+<script type="module" src="jogo.js"></script>
 </body>
 </html>
