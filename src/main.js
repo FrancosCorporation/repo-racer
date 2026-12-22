@@ -1,0 +1,23 @@
+/* Ponto de entrada. A ORDEM importa: a cidade e gerada com semente fixa. */
+import './estado.js';
+import './nucleo.js';
+import './ceu.js';
+import './ruas.js';
+import './predios.js';
+import './looping.js';
+import './pracas.js';
+import './fases-mapa.js';
+import './rivais.js';
+import './fases.js';
+import './carro.js';
+import './transito.js';
+import './chefao-corpo.js';
+import './ia-llm.js';
+import './chefao.js';
+import './audio.js';
+import './controles.js';
+import './hud.js';
+import './pos-processamento.js';
+import './fisica.js';
+import './apresentacao.js';
+import './principal.js';

@@ -18,18 +18,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check embedded module syntax
+      - name: Check module syntax
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-
-          html = Path("index.html").read_text(encoding="utf-8")
-          modules = re.findall(r"<script type=\"module\">\s*(.*?)\s*</script>", html, re.S)
-          if len(modules) != 1:
-              raise SystemExit(f"expected one module script, found {len(modules)}")
-          Path("/tmp/repo-racer.mjs").write_text(modules[0], encoding="utf-8")
-          PY
-          node --check /tmp/repo-racer.mjs
+          for f in src/*.js; do
+            cp "$f" /tmp/check.mjs
+            node --check /tmp/check.mjs
+          done
       - name: Build nginx image
         run: docker build --tag repo-racer:ci .
