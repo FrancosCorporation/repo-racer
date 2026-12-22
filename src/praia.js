@@ -1,31 +1,32 @@
 /* Praia: calçadão, areia, arrebentação e o que fica em cima dela.
    A onda é uma função só, escrita duas vezes: no shader e aqui, para o carro. */
 import * as THREE from 'three/webgpu';
-import { attribute, texture, vec2, vec3, vec4, float, mix, smoothstep, step, sin, cos, exp, floor, fract, abs, max, min, uniform, positionWorld, positionLocal, normalize, transformNormalToView, normalWorldGeometry, fwidth, length, cameraPosition } from 'three/tsl';
-import { scene, U } from './luz.js';
+import { attribute, texture, vec2, vec3, vec4, float, mix, smoothstep, step, sin, cos, exp, pow, dot, reflect, floor, fract, abs, max, min, uniform, positionWorld, positionLocal, normalize, transformNormalToView, normalWorldGeometry, fwidth, length, cameraPosition } from 'three/tsl';
+import { scene, U, ceuBase } from './luz.js';
 import { FRACO } from './config.js';
 import { costa, acessos, areia, pesoPraia, PRAIA, noAcesso } from './pista.js';
-import { altura, texAreia, pintaMar, farolNoChao } from './terreno.js';
+import { altura, texAreia, fundoMar, farolNoChao, agua } from './terreno.js';
+import { solta } from './efeitos.js';
 import { junta, pintado, caixa, cil, mat, semeia, painel } from './cenario.js';
 import { ruido } from './ruido.js';
 import { palmeira } from './cidade.js';
 
 let sd = 4711; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647, V = (x, y, z) => new THREE.Vector3(x, y, z), o = {};
-const { ponto } = costa, B = PRAIA.beira, LAM = 26, VEL = 3.6, S0 = 0, S1 = 494;
-const mare = uniform(0), ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const { mare, ondulacao, pintaMar, rastro, caustica, molhaCarro } = agua, { ponto } = costa, B = PRAIA.beira, LAM = 26, VEL = 3.6, S0 = 0, S1 = 494;
+const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export const obstaculos = []; // [x0, z0, x1, z1]
 
 /* --- onda: d = metros mar adentro a partir da beira parada --- */
 const forca = (d) => ss(110, 45, d) * (.25 + .75 * ss(50, 14, d)) * (.32 + .68 * ss(1, 12, d)) * ss(-9, -4, d);
 export function nivelMar(s, l) {
-  const d = l - B, f = (d + mare.value * VEL) / LAM + Math.sin(s * .021) * .35 + Math.sin(s * .057 + 1) * .12, id = Math.floor(f), q = f - id;
-  return .06 + 1.05 * forca(d) * pesoPraia(s) * (.7 + .3 * Math.sin(id * 2.399 + s * .013)) * ss(0, .13, q) * Math.exp(-Math.max(0, q - .13) * 5);
+  const d = l - B, f = (d + mare.value * VEL) / LAM + Math.sin(s * .021) * .35 + Math.sin(s * .057 + 1) * .12, id = Math.floor(f), q = f - id, lg = ss(16, 62, d), fr = .13 + .27 * lg, r = .004 + .2 * lg, x = Math.max(0, q - fr); // ao largo a onda é redonda; perto da areia, íngreme
+  return .06 + 1.75 * forca(d) * pesoPraia(s) * (.7 + .3 * Math.sin(id * 2.399 + s * .013)) * ss(0, fr, q) * Math.exp(-5 * x * x / (x + r)) * ss(1, .6, q);
 }
 function ondaTSL(s, l, peso) {
   const d = l.sub(B), S = (a, b, x) => { const t = x.sub(a).div(b - a).clamp(0, 1); return t.mul(t).mul(float(3).sub(t.mul(2))); };
-  const f = d.add(mare.mul(VEL)).div(LAM).add(sin(s.mul(.021)).mul(.35)).add(sin(s.mul(.057).add(1)).mul(.12)), id = floor(f), q = fract(f);
+  const f = d.add(mare.mul(VEL)).div(LAM).add(sin(s.mul(.021)).mul(.35)).add(sin(s.mul(.057).add(1)).mul(.12)), id = floor(f), q = fract(f), lg = S(16, 62, d), fr = lg.mul(.27).add(.13), x = max(q.sub(fr), 0), sobe = q.div(fr).clamp(0, 1);
   const A = S(110, 45, d).mul(S(50, 14, d).mul(.75).add(.25)).mul(S(1, 12, d).mul(.68).add(.32)).mul(S(-9, -4, d));
-  return { d, q, h: A.mul(1.05).mul(peso).mul(sin(id.mul(2.399).add(s.mul(.013))).mul(.3).add(.7)).mul(S(0, .13, q)).mul(exp(max(q.sub(.13), 0).mul(-5))).add(.06) };
+  return { d, q, h: A.mul(1.75).mul(peso).mul(sin(id.mul(2.399).add(s.mul(.013))).mul(.3).add(.7)).mul(sobe.mul(sobe).mul(float(3).sub(sobe.mul(2)))).mul(exp(x.mul(x).div(x.add(lg.mul(.2)).add(.004)).mul(-5))).mul(S(1, .6, q)).add(.06) };
 }
 /* malha em (s, l); y(s, l, ponto) dá a altura */
 function faixa(s0, s1, ps, ls, y) {
@@ -47,21 +48,23 @@ export function constroiPraia(povo) {
   }
   { // areia: fofa em cima, marcada, escura e brilhante onde a água alcança
     const m = new THREE.MeshStandardNodeMaterial(), t = texture(texAreia, w.xz.mul(.16)).rgb.mul(texture(texAreia, w.xz.mul(.031)).rgb.mul(.8).add(.62)), molha = smoothstep(.62, .22, w.y.add(ruido(w.xz.mul(.05)).r.mul(.22)));
-    const c = mix(t.mul(1.5), t.r.add(t.g).mul(vec3(1.30, 1.13, .84)), .78).mul(mix(float(1), float(.4), molha)); m.colorNode = vec4(c, 1); m.roughnessNode = mix(float(.95), float(.22), molha);
+    const c = mix(t.mul(1.5), t.r.add(t.g).mul(vec3(1.30, 1.13, .84)), .78).mul(mix(float(1), float(.4), molha)); const fundo = w.y.negate().add(.05).max(0), sob = exp(fundo.negate().mul(vec3(.8, .2, .15))).mul(caustica(w.xz).mul(smoothstep(.05, .5, fundo)).mul(smoothstep(4, 1, fundo)).mul(1.1).add(1)); m.colorNode = vec4(c.mul(sob), 1); const seco = smoothstep(.28, .06, fundo); /* só a areia fora d'água espelha */ m.roughnessNode = mix(float(.97), float(.52), molha.mul(seco));
+    const vv = normalize(cameraPosition.sub(w)), nn = normalize(vec3(ruido(w.xz.mul(.11)).r.sub(.5).mul(.05), 1, ruido(w.xz.mul(.11)).g.sub(.5).mul(.05))), rr = reflect(vv.negate(), nn), filme = smoothstep(.42, .12, w.y.add(ruido(w.xz.mul(.05)).r.mul(.16))).mul(pow(float(1).sub(max(dot(nn, vv), 0)), 4).mul(.85).add(.03)).mul(seco);
     const g1 = ruido(w.xz.mul(.33)).rg.sub(.5), g2 = ruido(w.xz.mul(.9)).rg.sub(.5); m.normalNode = transformNormalToView(normalize(normalWorldGeometry.add(vec3(g1.x.add(g2.x), 0, g1.y.add(g2.y)).mul(float(.2).mul(float(1).sub(molha))))));
-    m.emissiveNode = c.mul(U.noite).mul(vec3(1, .93, .78).mul(farolNoChao()).mul(1.9));
+    m.emissiveNode = c.mul(U.noite).mul(vec3(1, .93, .78).mul(farolNoChao()).mul(1.9)).add(min(ceuBase(normalize(vec3(rr.x, abs(rr.y).add(.02), rr.z))), vec3(.8)).mul(filme));
     const y = (s, l, x, z) => { const p = pesoPraia(s); return p >= 1 ? areia(s, l) : altura(x, z) + 1.3 * p - .6; };
     const k = new THREE.Mesh(faixa(20, 474, 4, [20.8, ...passos(23, 47, 3), ...passos(49, 125, 4)], y), m); k.receiveShadow = true; scene.add(k);
   }
-  { // mar da praia: mesma cor do mar aberto, com relevo e espuma de verdade
-    const m = new THREE.MeshBasicNodeMaterial({ transparent: true }), a = attribute('mar', 'vec3'), O = ondaTSL(sl.x, sl.y, a.z), O2 = ondaTSL(sl.x, sl.y.add(.6), a.z), inc = O2.h.sub(O.h).div(.6), prof = O.h.sub(attribute('fundo', 'float')).add(float(1).sub(a.z).mul(1.5));
-    m.positionNode = positionLocal.add(vec3(0, O.h, 0));
-    const n1 = ruido(w.xz.mul(.07).add(vec2(a.x, a.y).mul(mare.mul(-.03)))).r, n2 = ruido(w.xz.mul(.24).add(vec2(mare.mul(.012), mare.mul(-.017)))).g, renda = n1.mul(.55).add(n2.mul(.45));
-    const quebra = smoothstep(24, 11, O.d).mul(a.z), frente = smoothstep(.015, .09, O.q).mul(exp(O.q.mul(-7))).mul(quebra).mul(1.75), rastro = exp(O.q.mul(-2.1)).mul(quebra).mul(smoothstep(.44, .64, renda)).mul(.85), beira = smoothstep(.2, .02, prof).mul(smoothstep(.3, .55, renda)).mul(.9);
-    const esp = max(max(smoothstep(.25, .8, frente.mul(renda.mul(.9).add(.5))), rastro), beira).clamp(0, 1);
-    const luzIn = smoothstep(.02, .3, inc.abs()).mul(smoothstep(.25, .8, O.h)).mul(.5); // a crista fina deixa passar luz
-    m.colorNode = vec4(pintaMar(prof.sub(luzIn.mul(1.5)), a.xy.mul(inc), esp), max(smoothstep(.0, .9, prof).mul(.93), esp).mul(smoothstep(0, .03, prof)).max(step(26, O.d)));
-    const k = new THREE.Mesh(faixa(S0, S1, 4, [...passos(47, 90, 1), ...passos(92, 176, 3)], () => 0), m); k.frustumCulled = false; k.renderOrder = 1; scene.add(k);
+  { // mar da praia: a mesma água, com a arrebentação somada ao relevo
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true }), a = attribute('mar', 'vec3'), O = ondaTSL(sl.x, sl.y, a.z), O2 = ondaTSL(sl.x, sl.y.add(.6), a.z), inc = O2.h.sub(O.h).div(.6), rx = vec3(a.x, 0, a.y), P = positionLocal.xz;
+    // a crista corre na frente da base: a onda tomba para a areia
+    const tomba = O.h.sub(.06).max(0).pow(1.4).mul(smoothstep(26, 13, O.d)).mul(smoothstep(-2, 5, O.d)).mul(2.3), mole = ondulacao(P).mul(smoothstep(1.5, 8, fundoMar(P, 0).x));
+    m.positionNode = positionLocal.add(vec3(0, O.h.add(mole).add(rastro(P, 0).z), 0)).sub(rx.mul(tomba));
+    const prof = w.y.sub(attribute('fundo', 'float')).add(float(1).sub(a.z).mul(1.5)), quebra = smoothstep(23, 12, O.d).mul(a.z), forte = smoothstep(.25, .7, O.h).mul(.35).add(.65);
+    const frente = smoothstep(.02, .10, O.q).mul(exp(O.q.sub(.1).max(0).mul(-11))).mul(quebra).mul(forte).mul(1), rast = exp(O.q.mul(-3)).mul(smoothstep(.0, .045, O.q)).mul(quebra).mul(.6), beira = smoothstep(.16, .02, prof).mul(.62).mul(a.z), labio = smoothstep(.95, 1.4, O.h).mul(smoothstep(.05, .13, O.q)).mul(smoothstep(.22, .13, O.q)).mul(smoothstep(40, 24, O.d)).mul(.7);
+    const c = pintaMar(prof, a.xy.mul(inc).mul(.85), max(max(frente, rast), max(beira, labio)), smoothstep(.3, 1.2, O.h).mul(smoothstep(.0, .09, O.q)).mul(smoothstep(.42, .1, O.q)).mul(1.2));
+    m.colorNode = vec4(mix(c.rasa, c.opaca, smoothstep(3, 6, prof)), c.alfa.mul(smoothstep(0, .035, prof)).max(smoothstep(4, 6, prof)));
+    const k = new THREE.Mesh(faixa(S0, S1, 4, [...passos(47, 92, .75), ...passos(94, 176, 2.5)], () => 0), m); k.frustumCulled = false; k.renderOrder = 1; scene.add(k);
   }
   const l = [], em = (s, q) => { ponto(s, q, o); return mat(V(o.x, areia(s, q), o.z), Math.atan2(o.rx, o.rz), 1); }, por = (b, ...x) => { for (const [g, c, e] of x) l.push([g.applyMatrix4(b), c, e]); };
   const bate = (s, q, a, b = a) => { ponto(s, q, o); const A = Math.abs(o.tx) * a + Math.abs(o.rx) * b, C = Math.abs(o.tz) * a + Math.abs(o.rz) * b; obstaculos.push([o.x - A, o.z - C, o.x + A, o.z + C]); };
@@ -105,7 +108,7 @@ function guardaSois(cq, povo) {
 
 /* a cada quadro: maré, objetos derrubados. devolve a força do som do mar (0 a 1) */
 export function animaPraia(t, dt, eu, cam) {
-  mare.value = t; const p = costa.maisPerto(cam.x, cam.z, 5); if (!p || p.l < -60 || p.s > 560) return 0;
+  mare.value = t; molhaCarro(eu, eu.agua ?? 0, dt); const p = costa.maisPerto(cam.x, cam.z, 5); if (!p || p.l < -60 || p.s > 560) return 0;
   for (const it of soltos) {
     const dx = it.x - eu.x, dz = it.z - eu.z, d = Math.hypot(dx, dz);
     if (!it.t) { if (d > 4 || !dt || Math.abs(eu.v) < 1) continue; const f = dx * eu.fx + dz * eu.fz, l = dx * eu.fz - dz * eu.fx; if (Math.abs(f) > 2.2 + it.raio * .3 || Math.abs(l) > .95 + it.raio * .2) continue; it.t = .001; const k = .25 + Math.random() * .25, v = Math.max(3, Math.abs(eu.v)) * Math.sign(eu.v); it.vx = eu.fx * v * k + eu.fz * Math.sign(l) * 2.5; it.vz = eu.fz * v * k - eu.fx * Math.sign(l) * 2.5; it.cai = Math.random() < .5 ? 1 : -1; }
@@ -113,5 +116,7 @@ export function animaPraia(t, dt, eu, cam) {
     else { it.t += dt; if (it.t > 20 && d > 60) it.t = 0; else continue; }
     const k = Math.min(1, it.t), a = it.t ? 1.42 * k * it.cai : 0, vo = k * (2 - k) * .5; it.im.setMatrixAt(it.i, mat(V(it.x + (it.vx ?? 0) * vo * (it.t ? 1 : 0), it.y + (it.t ? Math.sin(k * Math.PI) * 1.1 + k * .3 : 0), it.z + (it.vz ?? 0) * vo * (it.t ? 1 : 0)), it.ry + (it.t ? k * 1.5 : 0), 1, a)); it.im.instanceMatrix.needsUpdate = true;
   }
+  // borrifo no lábio das ondas que quebram perto da câmera
+  if (dt && p.l > -20 && p.s < 520) for (let n = 0; n < (FRACO ? 1 : 3); n++) { const s = p.s + (Math.random() - .5) * 110, pe = pesoPraia(s); if (pe < .9) continue; const b = Math.sin(s * .021) * .35 + Math.sin(s * .057 + 1) * .12, id = Math.floor((20 + t * VEL) / LAM + b - .13), d = (id + .13 - b) * LAM - t * VEL; if (d < 7 || d > 19) continue; const h = nivelMar(s, B + d + .2); if (h < .7) continue; ponto(s, B + d - 1.5, o); const q = .16 + .3 * U.horizonte.value.g; solta(o.x, h * .95, o.z, -o.rx * (2.5 + Math.random() * 2), .8 + Math.random() * 1.8, -o.rz * (2.5 + Math.random() * 2), .5 + Math.random() * .4, .25, 1.6, q * 1.5, q * 1.55, q * 1.6, .3, 6); }
   const perto = ss(170, 20, Math.abs(p.l - B)) * (p.s < 520 ? 1 : 0); return perto * (.45 + .55 * Math.pow(Math.sin(t * VEL / LAM * Math.PI), 2));
 }

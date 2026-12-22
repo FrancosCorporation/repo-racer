@@ -39,7 +39,7 @@ function corpo(saia, fino) {
 const tecido = new THREE.MeshStandardNodeMaterial({ roughness: .85 });
 {
   const m = attribute('membro', 'vec4'), onde = attribute('onde', 'vec4'), anda = attribute('anda', 'vec4'), ca = attribute('ca', 'vec4'), cb = attribute('cb', 'vec4');
-  const perna = step(.5, m.y).mul(step(m.y, 1.5)), braco = step(1.5, m.y), fase = anda.x.add(m.z.mul(1.5708)), amp = anda.y, festa = anda.z;
+  const perna = step(.5, m.y).mul(step(m.y, 1.5)), braco = step(1.5, m.y), fase = anda.x.add(m.z.mul(1.5708)), amp = anda.y, festa = max(anda.z, 0), tomba = max(anda.z.negate(), 0).mul(.55);
   const gira = (v, a) => { const c = cos(a), s = sin(a); return vec3(v.x, v.y.mul(c).sub(v.z.mul(s)), v.y.mul(s).add(v.z.mul(c))); };
   // joelho dobra quando a perna vem para a frente; cotovelo fica sempre um pouco dobrado
   const alto = mix(float(.9), float(1.38), braco), meio = mix(float(.5), float(1.13), braco), vivo = max(perna, braco);
@@ -48,9 +48,9 @@ const tecido = new THREE.MeshStandardNodeMaterial({ roughness: .85 });
   const cima = perna.mul(sin(fase).mul(amp).mul(.5)).add(braco.mul(mix(sin(fase).mul(amp).mul(.5).add(pesc), aceno, festa))).negate();
   const dobra = (v, desl) => { const a = vec3(0, meio, 0).mul(desl), b = vec3(0, alto, 0).mul(desl); return mix(v, gira(gira(v.sub(a), baixo).add(a).sub(b), cima).add(b), vivo); };
   const pulo = abs(cos(anda.x)).mul(amp).mul(.03).add(max(sin(time.mul(7).add(ca.w.mul(60))), 0).mul(festa).mul(.12));
-  const c = cos(onde.w), s = sin(onde.w), vira = (v) => vec3(v.x.mul(c).add(v.z.mul(s)), v.y, v.z.mul(c).sub(v.x.mul(s)));
-  tecido.positionNode = vira(dobra(positionLocal, 1).add(vec3(0, pulo, 0)).mul(anda.w)).add(onde.xyz);
-  tecido.normalNode = normalize(transformNormalToView(varying(vira(dobra(normalLocal, 0)))));
+  const c = cos(onde.w), s = sin(onde.w), tomb = (v, d) => { const q = gira(v, tomba); return q.add(vec3(0, tomba.mul(.1 * d), 0)); }, virar = (v) => vec3(v.x.mul(c).add(v.z.mul(s)), v.y, v.z.mul(c).sub(v.x.mul(s)));
+  tecido.positionNode = virar(tomb(dobra(positionLocal, 1).add(vec3(0, pulo, 0)).mul(anda.w), 1)).add(onde.xyz);
+  tecido.normalNode = normalize(transformNormalToView(varying(virar(tomb(dobra(normalLocal, 0), 0)))));
   const e = (k) => step(k - .5, m.x).mul(step(m.x, k + .5)), pele = mix(vec3(.72, .44, .30), vec3(.13, .065, .04), cb.w), cab = mix(mix(vec3(.018, .013, .011), vec3(.11, .05, .022), step(.45, fract(ca.w.mul(7)))), mix(vec3(.42, .26, .10), vec3(.36, .34, .32), step(.5, fract(ca.w.mul(23)))), step(.8, ca.w));
   tecido.colorNode = vec4(varying(pele.mul(e(PELE)).add(ca.rgb.mul(e(CAMISA))).add(cb.rgb.mul(e(CALCA))).add(cab.mul(e(CABELO))).add(vec3(.035, .03, .03).mul(e(SAPATO))).add(vec3(.01, .008, .008).mul(e(OLHO)))), 1);
 }
@@ -81,24 +81,60 @@ function volta(p, s) {
   // (u, v) no lado q; cada lado é o anterior girado 90 graus
   const c = [1, 0, -1, 0][q], n = [0, 1, 0, -1][q]; p.x0 = p.cx + u * c + v * n; p.z0 = p.cz - u * n + v * c; const dx = Math.cos(h) * c - Math.sin(h) * n, dz = -Math.cos(h) * n - Math.sin(h) * c; p.rumo = Math.atan2(dx * p.dir, dz * p.dir);
 }
-export function criaGente(lista, y, r, parede) {
-  barra = parede; for (const p of lista) { Object.assign(p, veste(r), { saia: r() < .45 ? 1 : 0, alt: .93 + r() * .12, fase: r() * 6, ox: 0, oz: 0, onde: [0, y, 0, 0], anda: [0, 0, p.festa ?? 0, 1], y: p.y ?? y }); p.anda[3] = p.alt; if (p.hx) p.per = 4 * (p.hx + p.hz - 2 * RAIO) + 2 * Math.PI * RAIO; povo.push(p); }
+export function criaGente(lista, y, r, parede, chao) {
+  barra = parede; piso = chao; for (const p of lista) { Object.assign(p, veste(r), { saia: r() < .45 ? 1 : 0, alt: .93 + r() * .12, fase: r() * 6, onde: [0, y, 0, 0], anda: [0, 0, p.festa ?? 0, 1], y: p.y ?? y, est: 0, vx: 0, vz: 0, t: 0, atras: 0, deita: 0, calma: .8 + r() * .5 }); p.anda[3] = p.alt; if (p.hx) p.per = 4 * (p.hx + p.hz - 2 * RAIO) + 2 * Math.PI * RAIO; povo.push(p); }
   duas = [0, 1].map((s) => leva(corpo(s, true), Math.max(1, povo.filter((p) => p.saia === s).length), true)); andaGente(0, null, { x: 0, z: 0 }, 1e4);
+}
+let piso = null; const ROTA = 0, FOGE = 1, SALTA = 2, OLHA = 3, VOLTA = 4, CX = 2.35, CL = 1.0;
+const vira = (a, b, k) => a + Math.max(-k, Math.min(k, Math.atan2(Math.sin(b - a), Math.cos(b - a))));
+/* avança a rota; quem parou por causa do carro aperta o passo até recuperar o lugar */
+function rota(p, dt, parada) {
+  if (p.vel) { const passo = parada ? 0 : p.vel * dt, e = parada ? 0 : Math.min(p.atras, passo * .3); p.atras += (parada ? p.vel * dt : 0) - e; if (p.atras > 30) p.atras = 0; const per = p.per ?? 1e9; p.s = (p.s + (passo + e) * p.dir + per) % per; if (p.lugar) p.lugar(p); else if (p.hx) volta(p, p.s); else { const a = p.s / p.raio; p.x0 = p.cx + Math.cos(a) * p.raio; p.z0 = p.cz + Math.sin(a) * p.raio; p.rumo = Math.atan2(-Math.sin(a) * p.dir, Math.cos(a) * p.dir); } }
+}
+/* onde o carro vai estar: segue a curva que ele está fazendo. devolve o aperto mais próximo */
+const am = { t: 9, lado: 0, dx: 0, dz: 0 };
+function ameaca(p, eu, v) {
+  am.t = 9; const giro = Math.abs(eu.v) > 1 ? Math.max(-2.4, Math.min(2.4, eu.lat / eu.v)) : 0; let h = Math.atan2(eu.tx, eu.tz), x = eu.x, z = eu.z; const PT = .09;
+  for (let k = 0; k <= 12; k++) { const s = Math.sin(h), c = Math.cos(h), dx = p.x - x, dz = p.z - z, f = dx * s + dz * c, l = dx * c - dz * s; if (Math.abs(f) < CX + .5 && Math.abs(l) < CL + .55) { am.t = k * PT; am.lado = l; am.dx = c; am.dz = -s; return true; } h -= giro * PT; x += Math.sin(h) * eu.v * PT; z += Math.cos(h) * eu.v * PT; }
+  return false;
+}
+/* anda até o alvo contornando o carro parado */
+const cam2 = [0, 0];
+function contorna(p, eu, gx, gz) {
+  cam2[0] = gx; cam2[1] = gz; if (!eu) return; const loc = (x, z) => { const a = x - eu.x, b = z - eu.z; return [a * eu.fx + b * eu.fz, a * eu.fz - b * eu.fx]; }, corta = (a, b, f, l) => { let t0 = 0, t1 = 1; for (const [o, d, e] of [[a[0], b[0] - a[0], f], [a[1], b[1] - a[1], l]]) { if (Math.abs(d) < 1e-6) { if (Math.abs(o) > e) return false; continue; } const u = (-e - o) / d, v = (e - o) / d; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); } return t0 < t1; };
+  const a = loc(p.x, p.z), b = loc(gx, gz); if (!corta(a, b, CX + .35, CL + .35)) return; let m = 1e9; for (const f of [-1, 1]) for (const l of [-1, 1]) { const c = [f * (CX + .6), l * (CL + .6)], perto = Math.hypot(a[0] - c[0], a[1] - c[1]); if (perto < .25 || corta(a, c, CX + .3, CL + .3)) continue; const d = perto + Math.hypot(b[0] - c[0], b[1] - c[1]); if (d < m) { m = d; cam2[0] = eu.x + eu.fx * c[0] + eu.fz * c[1]; cam2[1] = eu.z + eu.fz * c[0] - eu.fx * c[1]; } }
 }
 export function andaGente(dt, eu, cam, longe = 150) {
   if (torcida) for (const k of torcida.l) k.m.visible = Math.hypot(torcida.cx - cam.x, torcida.cz - cam.z) < longe * 2; if (!duas) return; for (const d of duas) d.zera();
-  const lim = 12 * dt, v = eu ? Math.abs(eu.v) : 0;
+  const v = eu ? Math.abs(eu.v) : 0;
   for (const p of povo) {
-    let amp = 0; if (p.vel) { p.s = (p.s + p.vel * p.dir * dt + (p.per ?? 1e9)) % (p.per ?? 1e9); amp = Math.min(1.45, p.vel / 1.4); if (p.lugar) p.lugar(p); else if (p.hx) volta(p, p.s); else { const a = p.s / p.raio; p.x0 = p.cx + Math.cos(a) * p.raio; p.z0 = p.cz + Math.sin(a) * p.raio; p.rumo = Math.atan2(-Math.sin(a) * p.dir, Math.cos(a) * p.dir); } }
-    let x = p.x0 + p.ox, z = p.z0 + p.oz, foge = 0;
-    if (Math.hypot(x - cam.x, z - cam.z) > longe) { p.ox = p.oz = 0; continue; }
-    if (eu && dt) { // o carro vem: sai de lado, para o lado que estiver livre
-      const dx = x - eu.x, dz = z - eu.z, f = (dx * eu.fx + dz * eu.fz) * (eu.v < 0 ? -1 : 1), l = dx * eu.fz - dz * eu.fx;
-      if (f > -3 && f < 3.2 + v * .75 && Math.abs(l) < 1.75) { let s = l < 0 ? -1 : 1; const falta = 1.8 - Math.abs(l); if (barra(x + eu.fz * s * falta, z - eu.fx * s * falta) && Math.abs(l) < 1) s = -s; const q = Math.min(lim * (1 + v * .06), 1.8); if (!barra(x + eu.fz * s * q, z - eu.fx * s * q)) { p.ox += eu.fz * s * q; p.oz -= eu.fx * s * q; } foge = 1; p.susto = .8; }
+    const solta = p.est !== ROTA; rota(p, dt, solta && (p.est !== VOLTA || Math.hypot(p.x - p.x0, p.z - p.z0) > 7)); if (!solta) { p.x = p.x0; p.z = p.z0; }
+    if (Math.hypot(p.x - cam.x, p.z - cam.z) > longe) { p.est = ROTA; p.vx = p.vz = p.deita = 0; p.ang = undefined; continue; }
+    let vel = solta ? 0 : p.vel, olha = p.rumo;
+    if (dt) {
+      const perto = eu && Math.hypot(p.x - eu.x, p.z - eu.z) < 5 + v * 1.2; p.t -= dt;
+      if (perto && p.est !== SALTA && p.deita < .3 && v > .8 && ameaca(p, eu, v) && (am.t < p.calma || v < 4)) { // percebeu: escolhe o lado mais livre e corre
+        let s = am.lado < 0 ? -1 : 1; const falta = CL + .8 - Math.abs(am.lado); if (p.est === FOGE && p.lado && Math.abs(am.lado) < .7) s = p.lado; else if (barra(p.x + am.dx * s * falta, p.z + am.dz * s * falta) && Math.abs(am.lado) < 1.1) s = -s;
+        const novo = p.est !== FOGE; p.est = FOGE; p.lado = s; p.fx = am.dx * s; p.fz = am.dz * s; p.corre = v < 4 ? 1.6 : 4.6; p.t = .35; if (novo) { p.vx = Math.sin(p.ang ?? p.rumo) * p.vel; p.vz = Math.cos(p.ang ?? p.rumo) * p.vel; }
+        if (v > 7 && am.t < .3 && falta > .55) { p.est = SALTA; p.t = .9; p.vx = p.fx * 5.8; p.vz = p.fz * 5.8; }
+      } else if (perto && p.est === ROTA && v <= .8) { const f = Math.sin(p.rumo), g = Math.cos(p.rumo); contorna(p, eu, p.x + f * 1.6, p.z + g * 1.6); if (cam2[0] !== p.x + f * 1.6 || cam2[1] !== p.z + g * 1.6) { p.est = VOLTA; p.vx = f * p.vel; p.vz = g * p.vel; } }
+      if (p.est !== ROTA) {
+        let ax = 0, az = 0, forca = 16;
+        if (p.est === FOGE) { ax = p.fx * p.corre; az = p.fz * p.corre; if (p.t <= 0) { p.est = OLHA; p.t = .7 + p.calma * .8; } }
+        else if (p.est === SALTA) { forca = p.t > .45 ? 0 : 11; if (p.t <= 0) { p.est = OLHA; p.t = 1.4; } }
+        else if (p.est === OLHA) { forca = 9; if (p.t <= 0 && !(perto && v > 1.5)) p.est = VOLTA; }
+        else { contorna(p, eu, p.x0, p.z0); const dx = cam2[0] - p.x, dz = cam2[1] - p.z, d = Math.hypot(dx, dz), q = Math.min(Math.max(1.35, p.vel * 1.5), d * 5 + p.vel); if (Math.hypot(p.x0 - p.x, p.z0 - p.z) < .035) { p.est = ROTA; p.vx = p.vz = 0; } else { ax = dx / (d || 1) * q; az = dz / (d || 1) * q; } forca = 7; }
+        if (p.est === FOGE && Math.sin(p.ang) * ax + Math.cos(p.ang) * az < 0) forca = 5; /* ainda de costas: primeiro vira */ const ex = ax - p.vx, ez = az - p.vz, e = Math.hypot(ex, ez), k = e ? Math.min(1, forca * dt / e) : 0; p.vx += ex * k; p.vz += ez * k; let nx = p.x + p.vx * dt, nz = p.z + p.vz * dt;
+        if (barra(nx, nz)) { if (!barra(nx, p.z)) nz = p.z; else if (!barra(p.x, nz)) nx = p.x; else { nx = p.x; nz = p.z; } }
+        if (eu) { const dx = nx - eu.x, dz = nz - eu.z, f = dx * eu.fx + dz * eu.fz, l = dx * eu.fz - dz * eu.fx; if (Math.abs(f) < CX + .1 && Math.abs(l) < CL + .2) { const s = l < 0 ? -1 : 1, a = CL + .2 - Math.abs(l), b = CX + .1 - Math.abs(f), g = f < 0 ? -1 : 1; const e = Math.min(Math.min(a, b), Math.max(0, 6.5 * dt - Math.max(0, (a < b ? (p.vx * eu.fz - p.vz * eu.fx) * s : (p.vx * eu.fx + p.vz * eu.fz) * g) * dt))); let x1 = nx, z1 = nz; if (a < b) { x1 += eu.fz * s * e; z1 -= eu.fx * s * e; } else { x1 += eu.fx * g * e; z1 += eu.fz * g * e; } if (v < 14) eu.v *= Math.max(0, 1 - 9 * dt); /* o motorista freia */ if (!barra(x1, z1)) { nx = x1; nz = z1; } if (v > 6 && p.est !== SALTA) { p.est = SALTA; p.t = .9; p.vx = eu.fz * s * 4; p.vz = -eu.fx * s * 4; } } } // encostou: sai no passo de quem corre
+        const an = Math.hypot(nx - p.x, nz - p.z), tk = an > 6.5 * dt ? 6.5 * dt / an : 1; p.x += (nx - p.x) * tk; p.z += (nz - p.z) * tk; vel = Math.hypot(p.vx, p.vz); olha = p.est === OLHA && eu ? Math.atan2(eu.x - p.x, eu.z - p.z) : vel > .25 ? Math.atan2(p.vx, p.vz) : p.ang ?? p.rumo; if (p.est === ROTA) olha = p.rumo;
+      }
     }
-    if (!foge) { p.susto = Math.max(0, (p.susto ?? 0) - dt); const d = Math.hypot(p.ox, p.oz); if (d && !p.susto) { const k = Math.max(0, d - 1.3 * dt) / d; p.ox *= k; p.oz *= k; amp = Math.max(amp, .8); } }
-    x = p.x0 + p.ox; z = p.z0 + p.oz; if (foge) amp = 1.5; p.amp = (p.amp ?? 0) + (amp - (p.amp ?? 0)) * Math.min(1, dt * 8); p.fase += dt * (p.vel || foge ? (4.2 + amp * 2.6) / p.alt : .4); if (p.fase > 628.3185) p.fase -= 628.3185;
-    p.onde[0] = x; p.onde[1] = p.y; p.onde[2] = z; p.onde[3] = p.rumo; p.anda[0] = p.fase; p.anda[1] = p.amp; duas[p.saia].poe(p);
+    const alvo = p.est === SALTA ? (p.t > .4 ? 1 : 0) : 0; p.deita += (alvo - p.deita) * Math.min(1, dt * (alvo ? 9 : 4)); if (p.deita < .004) p.deita = 0;
+    p.ang = p.ang === undefined ? olha : vira(p.ang, olha, dt * (p.est === SALTA ? 20 : p.est === FOGE ? 14 : 6)); if (p.est === ROTA && Math.abs(Math.sin(p.ang - p.rumo)) < .02) p.ang = p.rumo;
+    const y = p.est === ROTA || !piso ? p.y : piso(p.x, p.z) ?? p.y; p.yy = p.yy === undefined || !dt ? y : p.yy + (y - p.yy) * Math.min(1, dt * 14);
+    const amp = Math.min(1.5, vel / 1.35); p.amp = (p.amp ?? 0) + (amp - (p.amp ?? 0)) * Math.min(1, dt * 9); p.fase += dt * (vel > .1 ? (2.9 + vel * 2.5) / p.alt : .4); if (p.fase > 628.3185) p.fase -= 628.3185;
+    p.onde[0] = p.x; p.onde[1] = p.yy; p.onde[2] = p.z; p.onde[3] = p.ang; p.anda[0] = p.fase; p.anda[1] = p.amp; p.anda[2] = p.deita ? -p.deita : solta ? 0 : p.festa ?? 0; duas[p.saia].poe(p);
   }
   for (const d of duas) d.fecha();
 }

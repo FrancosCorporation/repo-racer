@@ -2,13 +2,15 @@
    tanto pela malha quanto para plantar árvores, casas e pedras. */
 import * as THREE from 'three/webgpu';
 import {
-  attribute, texture, uv, vec2, vec3, vec4, float, mix, smoothstep, normalize, positionWorld, normalWorld, cameraPosition,
+  attribute, texture, positionLocal, uv, vec2, vec3, vec4, float, mix, smoothstep, normalize, positionWorld, normalWorld, cameraPosition,
   transformNormalToView, abs, max, min, pow, dot, reflect, time, fract, step, sin, length, exp, normalWorldGeometry
 } from 'three/tsl';
 import { scene, U, ceuBase } from './luz.js';
 import { N, DS, maisPerto, px, py, pz, naPonte, costa, serra, acessos, noAcesso, foraDaCidade, areia, pesoPraia } from './pista.js';
 import { FRACO, CIDADE } from './config.js';
 import { ruido } from './ruido.js';
+import { criaAgua } from './agua.js';
+export const agua = criaAgua({ U, ceu: ceuBase, ruido, leve: FRACO }), { mare, ondulacao, pintaMar } = agua;
 
 /* --- ruído em JS --- */
 const h2 = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -118,19 +120,8 @@ export const mapaAltura = new Float32Array((SEG + 1) ** 2);
 }
 
 /* --- mar --- */
-export let pintaMar;
+export let fundoMar;
 {
-  // normais que se repetem sem emenda: soma de senos com frequência inteira
-  const n = 256, d = new Uint8Array(n * n * 4), ondas = [];
-  let sd = 7; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647;
-  for (let i = 0; i < 46; i++) { const f = 2 + r() * 17, a = r() * 6.283; ondas.push([Math.round(Math.cos(a) * f), Math.round(Math.sin(a) * f), r() * 6.283, .9 / Math.pow(f, .75)]); }
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    let gx = 0, gy = 0, al = 0;
-    for (const [a, b, f, m] of ondas) { const t = (a * x + b * y) / n * 6.28318 + f, c = Math.cos(t) * m; gx += c * a * .06; gy += c * b * .06; al += Math.sin(t) * m; }
-    const i = (y * n + x) * 4; d[i] = 128 + gx * 60; d[i + 1] = 128 + gy * 60; d[i + 2] = 128 + al * 26; d[i + 3] = 255;
-  }
-  const tn = new THREE.DataTexture(d, n, n); tn.wrapS = tn.wrapT = THREE.RepeatWrapping; tn.generateMipmaps = true;
-  tn.minFilter = THREE.LinearMipmapLinearFilter; tn.magFilter = THREE.LinearFilter; tn.anisotropy = 8; tn.needsUpdate = true;
   // profundidade para a cor rasa e a espuma
   const meia = new Uint16Array((SEG + 1) ** 2 * 4), H = THREE.DataUtils.toHalfFloat;
   for (let i = 0; i < mapaAltura.length; i++) {
@@ -140,30 +131,14 @@ export let pintaMar;
   }
   const td = new THREE.DataTexture(meia, SEG + 1, SEG + 1, THREE.RGBAFormat, THREE.HalfFloatType); td.minFilter = td.magFilter = THREE.LinearFilter; td.needsUpdate = true;
 
-  const m = new THREE.MeshBasicNodeMaterial();
-  const w = positionWorld, V = normalize(cameraPosition.sub(w)), dist = length(cameraPosition.sub(w));
-  const s = (e, vx, vz) => texture(tn, w.xz.mul(e).add(vec2(time.mul(vx), time.mul(vz)))).xyz.mul(2).sub(1);
-  const o = s(0.011, .004, .006).add(s(0.037, -.011, .008)).add(s(0.12, .02, -.024).mul(0.7));
-  const calma = mix(float(0.34), float(0.10), smoothstep(100, 1800, dist));
-  const crista = o.z.mul(0.5).add(0.5), claridade = dot(U.horizonte.add(U.zenite.mul(2)), vec3(0.33));
-  /* prof = profundidade, inc = inclinação da onda em xz, esp = espuma 0..1 */
-  pintaMar = (prof, inc, esp) => {
-  const Nw = normalize(vec3(o.x.mul(calma).sub(inc.x), 1, o.y.mul(calma).sub(inc.y)));
-  const fres = pow(float(1).sub(max(dot(Nw, V), 0.0)), 5).mul(0.94).add(0.03);
-  const R = reflect(V.negate(), Nw).toVar();
-  const Rc = normalize(vec3(R.x, abs(R.y).add(0.02), R.z));
-  const agua = mix(vec3(0.012, 0.075, 0.11), vec3(0.06, 0.34, 0.33), exp(max(prof, 0.0).mul(-0.26))).mul(claridade).mul(1.15);
-  const brilho = pow(max(dot(Rc, U.sol), 0.0), 420).mul(9).add(pow(max(dot(Rc, U.sol), 0.0), 60).mul(0.55)).mul(U.disco);
-  const lua = pow(max(dot(Rc, normalize(vec3(-0.45, 0.55, 0.7))), 0.0), 260).mul(0.8).mul(U.noite);
-  const cAgua = mix(agua, ceuBase(Rc), fres).add(U.corSol.mul(brilho)).add(vec3(0.6, 0.75, 1).mul(lua));
-  return mix(cAgua, vec3(claridade.mul(1.1)), esp); };
-  const uvd = w.xz.div(LADO).add(0.5), dentro = step(abs(uvd.x.sub(0.5)), 0.5).mul(step(abs(uvd.y.sub(0.5)), 0.5)), td_ = texture(td, uvd.mul(SEG).add(.5).div(SEG + 1)), prof = mix(float(16), td_.r.negate(), dentro);
-  const espuma = smoothstep(1.5, 0.1, prof.add(crista.mul(1.4)).add(sin(time.mul(0.7).add(prof.mul(2.2))).mul(0.45))).mul(smoothstep(0.3, 0.75, crista.add(0.22)));
-  m.colorNode = vec4(pintaMar(prof, vec2(0), espuma.mul(0.75)), 1); m.maskNode = td_.g.mul(dentro).lessThan(.5);
-  const g = new THREE.RingGeometry(0.1, 6800, 96, 40).rotateX(-Math.PI / 2);
-  const mar = new THREE.Mesh(g, m);
-  mar.frustumCulled = false;
-  scene.add(mar);
+  /* profundidade em qualquer ponto; x = metros até o fundo, y = 1 onde a praia desenha a água */
+  fundoMar = (xz, nivel) => { const u = xz.div(LADO).add(.5), d = step(abs(u.x.sub(.5)), .5).mul(step(abs(u.y.sub(.5)), .5)), t = texture(td, u.mul(SEG).add(.5).div(SEG + 1)), v = nivel === undefined ? t : t.level(nivel); return vec2(mix(float(16), v.r.negate(), d), v.g.mul(d)); };
+  const g = agua.malha();
+  const m = new THREE.MeshBasicNodeMaterial(), P = positionLocal.xz.add(cameraPosition.xz), f = fundoMar(positionWorld.xz), prof = f.x.add(positionWorld.y);
+  m.positionNode = vec3(P.x, ondulacao(P).mul(smoothstep(1.5, 8, fundoMar(P, 0).x)), P.y);
+  // na costa de pedra a espuma vai e volta
+  const vai = sin(mare.mul(.8).add(ruido(positionWorld.xz.mul(.02)).r.mul(14))).mul(.5).add(.5); m.colorNode = vec4(pintaMar(prof, vec2(0), smoothstep(float(1.1).add(vai.mul(1.6)), .1, prof).mul(.8)).opaca, 1); m.maskNode = f.y.lessThan(.5);
+  const mar = new THREE.Mesh(g, m); mar.frustumCulled = false; scene.add(mar);
 }
 
 /* --- fita ao longo da pista: perfil = [[l, dy], ...]; pistas estreitas

@@ -7,11 +7,13 @@ O navegador carrega `index.html`, `jogo.css`, `jogo.js` e `assets/`. Os dois arq
 | `config.js` | Repositórios, carros, dificuldades, malha da cidade, traçado das pistas |
 | `pista.js` | As três pistas, os acessos à cidade e a conversão entre (metros percorridos, metros do eixo) e o mundo |
 | `luz.js` | Renderizador, céu, sol, lua, névoa e a passagem do pôr do sol à noite |
-| `terreno.js` | Ilha, mar e asfalto |
+| `agua.js` | Ondas, cor da água, espuma e rastro. Independente do jogo: ver [docs/AGUA.md](docs/AGUA.md) |
+| `ruido.js` | Textura de ruído usada por céu, água e terreno |
+| `terreno.js` | Ilha, mar aberto e asfalto |
 | `cenario.js` | Árvores, ponte, galeria, vila, farol, outdoors, público |
 | `cidade.js` | Prédios, lojas, vagas, arcos dos eventos e barreiras |
 | `praia.js` | Calçadão, areia, ondas, quiosques e guarda-sóis |
-| `gente.js` | Pedestres, banhistas e torcida: corpo, animação e desvio do carro |
+| `gente.js` | Pedestres, banhistas e torcida: corpo, animação e reação ao carro |
 | `logos.js` | Logo de cada repositório, em SVG |
 | `carro.js` | Os três modelos de carro |
 | `estudio.js` | Garagem, com o carro sempre inteiro na área livre da tela |
@@ -22,6 +24,8 @@ O navegador carrega `index.html`, `jogo.css`, `jogo.js` e `assets/`. Os dois arq
 | `entrada.js` | Teclado, controle e toque |
 | `interface.js` | Menu, painel, convites, mapas e resultado |
 | `main.js` | Estados, câmeras, qualidade automática e laço principal |
+
+Para usar a água, o céu ou as pessoas em outro projeto, comece por [docs/RENDERS.md](docs/RENDERS.md).
 
 ## Desempenho
 

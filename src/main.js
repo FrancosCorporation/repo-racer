@@ -10,7 +10,7 @@ import { andaGente, povo, criaGente } from './gente.js';
 import { constroiPraia, animaPraia, soltos } from './praia.js';
 import { E, leEntrada, aoApertar, dedo } from './entrada.js';
 import { carros, eu, preparaGrade, passo, classifica, coloca, evento, posa } from './corrida.js';
-import { entraLivre, saiLivre, passoLivre, atualiza, andaTrafego, criaTrafego, trafego, vaga, livreDePredio, saiDoMar } from './livre.js';
+import { entraLivre, saiLivre, passoLivre, atualiza, andaTrafego, criaTrafego, trafego, vaga, livreDePredio, saiDoMar, pisoLivre } from './livre.js';
 import { estudio, lente, iniciaEstudio, mostraCarro, animaEstudio } from './estudio.js';
 import { animaEfeitos, desenha, montaImagem, fogos } from './efeitos.js';
 import * as som from './som.js';
@@ -160,7 +160,7 @@ export function quadro(dt) {
 try {
   document.getElementById('tela').replaceWith(renderer.domElement); renderer.domElement.id = 'tela';
   await Promise.all(['800 italic 40px Barlow', '500 40px Barlow', '700 italic 40px Barlow'].map((f) => document.fonts.load(f)));
-  await renderer.init(); await fazLetreiros(); cartazes(); { const p = constroiCidade(); constroiPraia(p); let sd = 77; criaGente(FRACO ? p.filter((_, k) => k % 3 === 0) : p, CIDADE.h + .15, () => (sd = sd * 16807 % 2147483647) / 2147483647, naParede); } constroiBarreiras(); criaTrafego(FRACO ? 3 : 6); iniciaReflexos(); iniciaEstudio();
+  await renderer.init(); await fazLetreiros(); cartazes(); { const p = constroiCidade(); constroiPraia(p); let sd = 77; criaGente(FRACO ? p.filter((_, k) => k % 3 === 0) : p, CIDADE.h + .15, () => (sd = sd * 16807 % 2147483647) / 2147483647, naParede, pisoLivre); } constroiBarreiras(); criaTrafego(FRACO ? 3 : 6); iniciaReflexos(); iniciaEstudio();
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2;
   qualidade(niv); hora = .3; livre(); barreiras(1);
   // desenha tudo uma vez, até o que está fora da tela: os shaders compilam agora, não na curva

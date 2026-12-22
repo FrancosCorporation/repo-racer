@@ -19,6 +19,7 @@ function chao(x, z) {
   for (const p of [costa, serra]) { const q = local(p, x, z); if (q && Math.abs(q.l) < p.muro) return { t: 'p', p, y: p.ponto(q.s, q.l, o).y }; if (p === costa && q && q.l > 0 && q.l < 84 && q.s > 62 && q.s < 428) return { t: 'b', s: q.s, l: q.l, y: areia(q.s, q.l) + (q.l < 21 ? .02 : 0) }; }
   return null;
 }
+export const pisoLivre = (x, z) => chao(x, z)?.y;
 function prende(zona, x, z) {
   if (zona.t === 'b') { const q = local(costa, x, z); if (!q) return null; costa.ponto(lim(q.s, 62.02, 427.98), lim(q.l, 7, 83.98), o); return [o.x, o.z]; }
   if (zona.t === 'c') return [lim(x, RET.x0 + 1.31, RET.x1 - 1.31), lim(z, RET.z0 + 1.31, RET.z1 - 1.31)];
@@ -74,7 +75,7 @@ function praia(g, dt) {
   c.v -= c.v * dt * (.42 + Math.min(1.2, c.agua) * 1.9); const v = Math.abs(c.v), lado = Math.random() < .5 ? -.85 : .85, px = c.x - c.fx * 1.3 + c.rx * lado, pz = c.z - c.fz * 1.3 + c.rz * lado;
   if (c.agua > .05 && v > 2.5) { if (Math.random() < .75) solta(px + c.fx * 2.6 * Math.random(), g.y + c.agua * .7, pz + c.fz * 2.6 * Math.random(), c.rx * lado * v * .28 + (Math.random() - .5) * 2, 1.4 + v * .13, c.rz * lado * v * .28 + (Math.random() - .5) * 2, .55, .22, 1.5, .8, .88, .92, .5, 9); }
   else if (v > 7 && Math.random() < .3) solta(px, g.y + .1, pz, (Math.random() - .5) * 2, .8 + Math.random(), (Math.random() - .5) * 2, .7, .35, 2.4, .5, .4, .27, .22, 2);
-  c.fundo = c.agua > .82 ? (c.fundo ?? 0) + dt : 0; if (c.fundo > .7 || g.l > 80) evento.mar?.();
+  c.fundo = c.agua > 1.05 ? (c.fundo ?? 0) + dt : 0; if (c.fundo > .7 || g.l > 80) evento.mar?.();
 }
 /* de volta à avenida, de frente para a praia */
 export function saiDoMar() { const a = acessos[0], t = 14; Object.assign(c, { x: a.ax - 3.4, z: a.az + t, h: 0, v: 0, slip: 0, drift: 0, st: 0, sobe: 0, rola: 0, fundo: 0, fofo: false, agua: 0 }); c.zona = chao(c.x, c.z); c.y = c.zona.y; atualiza(0, 0); }
