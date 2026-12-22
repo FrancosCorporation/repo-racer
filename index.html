@@ -12,7 +12,7 @@
   <div id="title" class="box">
     <h1>REPO RACER</h1>
     <p>Dirija e explore os repositorios da <b>FrancosCorporation</b>.</p>
-    <p><b>WASD</b> dirigir &middot; <b>Shift</b> nitro &middot; <b>Espaco</b> derrapa &middot; <b>E</b> abre o repo / entra na fase &middot; <b>M</b> som</p>
+    <p><b>WASD</b> dirigir &middot; <b>Shift</b> nitro &middot; <b>Espaco</b> derrapa &middot; <b>E</b> abre o repo / entra na fase &middot; <b>C</b> camera &middot; <b>M</b> som</p>
   </div>
   <div id="stats" class="box">
     <div>EXPLORADOS <span class="big" id="visited">0</span>/<span id="total">0</span></div>
@@ -67,12 +67,17 @@
   <div class="tbtn" id="t-nitro">N2O</div>
   <div class="tbtn" id="t-hb">DERRAPA</div>
 </div>
+<div class="bar-cine top"></div>
+<div class="bar-cine bottom"></div>
+<div id="cine-card"><b></b><span></span></div>
 <div id="start">
+  <div class="kicker">FrancosCorporation apresenta</div>
   <div class="logo">REPO RACER</div>
-  <div class="tag">Uma cidade neon para explorar os repositorios da FrancosCorporation.
-    Cada praca iluminada e um projeto: pare em cima, leia o banner e aperte <b>E</b> para abrir no GitHub.<br>
-    Os <b>circulos de fase</b> espalhados pela cidade liberam desafios: aquecimento, circuito de portais, zona de drift, caça, o laco infinito e o chefao.
-    Cada fase libera a proxima conforme a sua pontuacao. Passe em cima e aperte <b>E</b> para aceitar.</div>
+  <div class="tag">Uma noite de chuva, uma cidade neon e um repositorio em cada praca.</div>
+  <details class="how">
+    <summary>Como jogar</summary>
+    <p>Pare numa praca iluminada e aperte <b>E</b> para abrir o projeto no GitHub. Os <b>circulos de fase</b> liberam desafios: aquecimento, portais, drift, caca, laco infinito e o chefao SEGV. Cada fase abre a proxima conforme a sua pontuacao.</p>
+  </details>
   <div id="garage"></div>
   <div id="brain">
     <div class="b-row">
@@ -82,7 +87,7 @@
     <div id="brain-status">LLM local opcional — roda 100% no navegador (WebGPU), sem servidor e sem API. Os pesos baixam uma vez e ficam no cache.</div>
   </div>
   <div class="cta" id="go">DIRIGIR</div>
-  <div class="keys">WASD / setas &middot; shift nitro &middot; espaco derrapa &middot; E abre o repo &middot; M som</div>
+  <div class="keys">WASD / setas &middot; shift nitro &middot; espaco derrapa &middot; E abre o repo &middot; C camera &middot; M som</div>
 </div>
 <div id="done">
   <div class="big" id="done-title">MISSAO CUMPRIDA</div>

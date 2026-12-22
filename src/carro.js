@@ -232,7 +232,7 @@ for (const fx of [-0.55, 0.55]) {
 const pickupGeo = new THREE.TorusGeometry(0.7, 0.18, 10, 26);
 export const pickups = PICKUP_POS.map(([x, z], i) => {
   const mesh = new THREE.Mesh(pickupGeo, new THREE.MeshStandardMaterial({ color: 0x061018, emissive: 0x00e5ff, emissiveIntensity: 3, toneMapped: false }));
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }));
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, transparent: true, opacity: 0.22, depthWrite: false, toneMapped: false }));
   halo.scale.set(2.6, 2.6, 1);
   mesh.add(halo);
   mesh.position.set(x, 1.5, z);

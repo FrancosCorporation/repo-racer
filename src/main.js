@@ -11,6 +11,8 @@ import './rivais.js';
 import './fases.js';
 import './carro.js';
 import './transito.js';
+import './clima.js';
+import './cinema.js';
 import './chefao-corpo.js';
 import './ia-llm.js';
 import './chefao.js';

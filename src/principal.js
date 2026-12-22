@@ -22,6 +22,9 @@ import { SCORE_KEY, scoreState, wayArrowMesh } from './hud.js';
 import { adaptQuality, bloom, composer, qLevel, smaa } from './pos-processamento.js';
 import { cancelLoopRide, clock, update } from './fisica.js';
 import { present } from './apresentacao.js';
+import { cinema, cinemaCongela } from './cinema.js';
+import { clima } from './clima.js';
+import { gradePass } from './pos-processamento.js';
 
 const FIXED_DT = 1 / 60;
 mundo.FIXED_DT = FIXED_DT;
@@ -34,12 +37,18 @@ renderer.setAnimationLoop(() => {
   accumulator = Math.min(accumulator + frameDt, 0.25);
   let steps = 0;
   while (accumulator >= FIXED_DT && steps < MAX_STEPS) {
-    update(FIXED_DT);
+    if (!cinemaCongela()) update(FIXED_DT);
     accumulator -= FIXED_DT;
     steps++;
   }
   if (steps === MAX_STEPS) accumulator = 0;
   present(frameDt);
+  cinema(frameDt);
+  clima(frameDt);
+  const g = gradePass.uniforms;
+  g.uTime.value = (g.uTime.value + frameDt) % 100;
+  const corre = state.started && !REDUCED_MOTION ? Math.max(0, Math.abs(state.speed) - 22) / 22 : 0;
+  g.uSpeed.value += (Math.min(1, corre + (state.boosting ? 0.45 : 0)) - g.uSpeed.value) * Math.min(1, frameDt * 4);
   composer.render();
 });
 

@@ -19,7 +19,7 @@ import { visitedEl } from './controles.js';
 import { SCORE_KEY, bankScore, onCrash, padDesc, padName, padPanel, scoreState, toast, wayEl, wayLabel, wayName } from './hud.js';
 
 export const clock = new THREE.Clock();
-export const camOffset = new THREE.Vector3(0, 6.8, -14);
+export const camOffset = new THREE.Vector3(0, 5.1, -11.6);
 export const UP_AXIS = new THREE.Vector3(0, 1, 0); // B4: reuso (antes new Vector3/quadro)
 export const tmpVec = new THREE.Vector3();
 export const tmpVec2 = new THREE.Vector3();
@@ -651,7 +651,7 @@ export function update(dt) {
   headlight.intensity = 70 + Math.abs(state.speed);
   if (nitroLight) nitroLight.intensity = state.boosting ? 14 : 0;
   if (headlightCone) {
-    headlightCone.material.opacity = 0.05 + Math.min(0.05, Math.abs(state.speed) * 0.0012);
+    headlightCone.material.opacity = 0.012 + Math.min(0.012, Math.abs(state.speed) * 0.0003);
   }
 
   let nearest = null, nearestDist = PAD_RADIUS + 0.4;

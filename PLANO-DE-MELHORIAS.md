@@ -32,7 +32,7 @@
 - Fazer validação em navegador do CSP no carregamento normal e do LLM/WebGPU depois da alteração dos cabeçalhos.
 - Fazer build/healthcheck do Compose e conferir as respostas HTTP 200/404 do Nginx.
 - A execução do workflow depende de conseguir publicar o arquivo `.github/workflows/ci.yml` com credencial que inclua o escopo `workflow`.
-- A divisão do `index.html` permanece adiada: o jogo estável usa deliberadamente um único arquivo e a mudança exigiria uma validação de regressão própria.
+- A divisão do `index.html` em `src/` foi feita; o mapa está em `ARQUITETURA.md`. Falta quebrar `update()` em funções menores.
 
 ## Rodar localmente
 

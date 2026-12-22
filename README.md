@@ -2,7 +2,7 @@
 
 ## 🚀 Rodar o jogo
 
-Não existe etapa de build: o jogo inteiro é o `index.html` (Three.js vem por CDN).
+Não existe etapa de build: são módulos JavaScript servidos como estão (Three.js vem por CDN). Veja [ARQUITETURA.md](ARQUITETURA.md).
 
 ### Sem Docker (mais simples)
 ```bash
@@ -45,6 +45,10 @@ aquecimento, circuito de portais, zona de drift, caçada, o laço infinito e o c
 
 ## Recursos
 
+- **Direção de cinema**: câmera orbitando no menu, voo de abertura, revelação
+  do chefão com barras de cinema e quatro câmeras na tecla `C`
+- **Noite de chuva**: asfalto molhado, rastro das lanternas, granulação,
+  borrão de velocidade e correção de cor azul e laranja
 - **Cidade neon 3D** com prédios de janelas iluminadas, postes, estrelas,
   névoa e **bloom** (pós-processamento) com tone mapping cinematográfico —
   agora com **faixas de pedestre nas 25 esquinas**, **calçadas** ladeando as
@@ -179,6 +183,7 @@ aquecimento, circuito de portais, zona de drift, caçada, o laço infinito e o c
 | Nitro | `Shift` |
 | Abrir o repositório / começar a fase | `E` |
 | Ligar/desligar som | `M` |
+| Trocar de câmera (perseguição, rente ao chão, cinema, drone) | `C` |
 | Gamepad | analógico + botões (A = acelerar, B = frear, R1 = nitro, LB = freio de mão) |
 
 No celular aparecem botões na tela, incluindo **DERRAPA**. O contador no topo
@@ -282,12 +287,10 @@ python3 -m http.server --bind 127.0.0.1 8080
 ## Estrutura
 
 ```
-index.html            # o jogo inteiro (cena, física arcade, áudio, HUD, controles)
-preview.png           # screenshot usado no README
-Dockerfile            # nginx com versão fixa servindo somente os arquivos necessários
-docker-compose.yml    # atalho: docker compose up --build na porta 8080
-docker/nginx.conf     # config do nginx do container
-SECURITY.md           # escopo e canal de reporte de vulnerabilidades
+index.html       # marcação do menu e da HUD
+src/             # o jogo, um módulo por assunto (ponto de entrada: main.js)
+ARQUITETURA.md   # mapa dos módulos: comece por aqui
+Dockerfile       # nginx servindo os arquivos estáticos
 ```
 
 ## Documentos e diretrizes

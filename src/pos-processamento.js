@@ -21,7 +21,9 @@ const GradeShader = {
     tDiffuse: { value: null },
     uVignette: { value: LOW_END ? 0.32 : 0.42 },
     uCA: { value: LOW_END ? 0 : 1 },
-    uSat: { value: LOW_END ? 0 : 1 }
+    uSat: { value: LOW_END ? 0 : 1 },
+    uTime: { value: 0 },
+    uSpeed: { value: 0 }
   },
   vertexShader: `
     varying vec2 vUv;
@@ -34,6 +36,8 @@ const GradeShader = {
     uniform float uVignette;
     uniform float uCA;
     uniform float uSat;
+    uniform float uTime;
+    uniform float uSpeed;
     varying vec2 vUv;
     void main() {
       vec2 c = vUv - 0.5;
@@ -49,11 +53,22 @@ const GradeShader = {
       } else {
         col = texture2D(tDiffuse, vUv).rgb;
       }
+      // borrao radial de velocidade, so nas bordas
+      if (uSpeed > 0.02) {
+        vec3 soma = col;
+        for (int i = 1; i <= 5; i++) soma += texture2D(tDiffuse, vUv - c * d * uSpeed * 0.028 * float(i)).rgb;
+        col = mix(col, soma / 6.0, smoothstep(0.03, 0.22, d));
+      }
+      // teal and orange: sombras frias, altas luzes quentes
+      float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      col *= mix(vec3(0.86, 1.02, 1.16), vec3(1.10, 1.0, 0.90), smoothstep(0.02, 0.65, lum));
+      float grao = fract(sin(dot(vUv * 913.0 + uTime, vec2(12.9898, 78.233))) * 43758.5453);
+      col *= 1.0 + (grao - 0.5) * 0.09;
       col *= 1.0 - d * uVignette * 2.0;
       gl_FragColor = vec4(col, 1.0);
     }`
 };
-const gradePass = new ShaderPass(GradeShader);
+export const gradePass = new ShaderPass(GradeShader);
 composer.addPass(gradePass);
 /* Antialiasing do pos-processamento: o composer renderiza em render targets sem
    MSAA, entao as bordas ficam serrilhadas sem este passe. Em LOW_END fica de

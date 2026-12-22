@@ -191,3 +191,4 @@ export function drawMinimap() {
   mm.fill();
   mm.restore();
 }
+mundo.toast = toast;

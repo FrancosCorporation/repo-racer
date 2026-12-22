@@ -77,8 +77,8 @@ const roadTexV = makeRoadTexture(false);
 const roadTexH = makeRoadTexture(true);
 roadTexV.repeat.set(1, 12);
 roadTexH.repeat.set(12, 1);
-const roadMatV = new THREE.MeshStandardMaterial({ map: roadTexV, roughness: 0.85, metalness: 0.12, envMapIntensity: 0.6 });
-const roadMatH = new THREE.MeshStandardMaterial({ map: roadTexH, roughness: 0.85, metalness: 0.12, envMapIntensity: 0.6 });
+export const roadMatV = new THREE.MeshStandardMaterial({ map: roadTexV, roughness: 0.85, metalness: 0.12, envMapIntensity: 0.6 });
+export const roadMatH = new THREE.MeshStandardMaterial({ map: roadTexH, roughness: 0.85, metalness: 0.12, envMapIntensity: 0.6 });
 // guias neon nas bordas das ruas: dao profundidade e guiam o olho pela cidade
 const curbMat = new THREE.MeshStandardMaterial({ color: 0x0d5f78, roughness: 0.82, metalness: 0.1, envMapIntensity: 0.4 });
 const curbGeoNS = new THREE.BoxGeometry(0.32, 0.07, 480);
