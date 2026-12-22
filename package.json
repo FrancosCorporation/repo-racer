@@ -9,5 +9,8 @@
     "build": "esbuild src/main.js src/estilo.css --bundle --minify --format=esm --target=es2022 --external:./assets/* --outdir=. --entry-names=jogo",
     "logos": "node ferramentas/logos.mjs"
   },
-  "devDependencies": { "esbuild": "0.28.0", "three": "0.187.0" }
+  "devDependencies": {
+    "esbuild": "0.28.1",
+    "three": "0.187.0"
+  }
 }
