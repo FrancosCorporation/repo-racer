@@ -52,4 +52,4 @@ npm run build   # gera jogo.js e jogo.css, que vão no commit
 npm run logos   # gera assets/logos/*.svg
 ```
 
-A divisão dos arquivos está em [ARQUITETURA.md](ARQUITETURA.md), o guia para reaproveitar a água e os outros efeitos em [docs/RENDERS.md](docs/RENDERS.md), e as licenças de terceiros em [assets/CREDITOS.md](assets/CREDITOS.md). O jogo usa a licença [MIT](LICENSE).
+A divisão dos arquivos está em [resumo.md](resumo.md), o guia para reaproveitar a água e os outros efeitos em [resumo.md](resumo.md), e as licenças de terceiros em [assets/CREDITOS.md](assets/CREDITOS.md). O jogo usa a licença [MIT](LICENSE).
