@@ -6,7 +6,7 @@ import {
   transformNormalToView, abs, max, min, pow, dot, reflect, time, fract, step, sin, length, exp, normalWorldGeometry
 } from 'three/tsl';
 import { scene, U, ceuBase } from './luz.js';
-import { N, DS, maisPerto, px, py, pz, naPonte, costa, serra, acessos, noAcesso, foraDaCidade } from './pista.js';
+import { N, DS, maisPerto, px, py, pz, naPonte, costa, serra, acessos, noAcesso, foraDaCidade, areia, pesoPraia } from './pista.js';
 import { FRACO, CIDADE } from './config.js';
 import { ruido } from './ruido.js';
 
@@ -50,6 +50,7 @@ export function altura(x, z) {
   const c = 1 - ss(0, 40, foraDaCidade(x, z)); y += (CIDADE.h - .6 - y) * c;
   const q = serra.maisPerto(x, z, 1); if (q) { const k = 1 - ss(9, 34, q.d); y += (py2(q.i) - .9 - y) * k * (1 - c); }
   for (const a of acessos) { const e = noAcesso(a, x, z), k = (1 - ss(10, 26, Math.abs(e.q))) * ss(-6, 0, e.t) * (1 - ss(a.comp, a.comp + 6, e.t)); if (k > 0) y += (e.y - .9 - y) * k; }
+  if (l > 5 && i * DS < 480) { const k = pesoPraia(i * DS) * ss(9, 13, l) * (1 - ss(112, 150, l)); if (k > 0) y += (areia(i * DS, l) - .7 - y) * k; }
   return y;
 }
 const py2 = (i) => serra.py[i];
@@ -117,6 +118,7 @@ export const mapaAltura = new Float32Array((SEG + 1) ** 2);
 }
 
 /* --- mar --- */
+export let pintaMar;
 {
   // normais que se repetem sem emenda: soma de senos com frequência inteira
   const n = 256, d = new Uint8Array(n * n * 4), ondas = [];
@@ -130,30 +132,34 @@ export const mapaAltura = new Float32Array((SEG + 1) ** 2);
   const tn = new THREE.DataTexture(d, n, n); tn.wrapS = tn.wrapT = THREE.RepeatWrapping; tn.generateMipmaps = true;
   tn.minFilter = THREE.LinearMipmapLinearFilter; tn.magFilter = THREE.LinearFilter; tn.anisotropy = 8; tn.needsUpdate = true;
   // profundidade para a cor rasa e a espuma
-  const meia = new Uint8Array((SEG + 1) ** 2 * 4);
-  for (let i = 0; i < mapaAltura.length; i++) meia[i * 4] = Math.max(0, Math.min(255, (mapaAltura[i] + 16) / 20 * 255));
-  const td = new THREE.DataTexture(meia, SEG + 1, SEG + 1); td.minFilter = td.magFilter = THREE.LinearFilter; td.needsUpdate = true;
+  const meia = new Uint16Array((SEG + 1) ** 2 * 4), H = THREE.DataUtils.toHalfFloat;
+  for (let i = 0; i < mapaAltura.length; i++) {
+    // canal g: trecho que a malha da praia desenha no lugar deste mar
+    const p = maisPerto(-LADO / 2 + i % (SEG + 1) * LADO / SEG, -LADO / 2 + Math.floor(i / (SEG + 1)) * LADO / SEG, 5), s = p ? p.i * DS : 0;
+    meia[i * 4] = H(Math.max(-16, Math.min(4, mapaAltura[i]))); meia[i * 4 + 1] = H(p && p.l > 54 && p.l < 164 && s > 12 && s < 482 ? 1 : 0);
+  }
+  const td = new THREE.DataTexture(meia, SEG + 1, SEG + 1, THREE.RGBAFormat, THREE.HalfFloatType); td.minFilter = td.magFilter = THREE.LinearFilter; td.needsUpdate = true;
 
   const m = new THREE.MeshBasicNodeMaterial();
   const w = positionWorld, V = normalize(cameraPosition.sub(w)), dist = length(cameraPosition.sub(w));
   const s = (e, vx, vz) => texture(tn, w.xz.mul(e).add(vec2(time.mul(vx), time.mul(vz)))).xyz.mul(2).sub(1);
   const o = s(0.011, .004, .006).add(s(0.037, -.011, .008)).add(s(0.12, .02, -.024).mul(0.7));
   const calma = mix(float(0.34), float(0.10), smoothstep(100, 1800, dist));
-  const Nw = normalize(vec3(o.x.mul(calma), 1, o.y.mul(calma)));
+  const crista = o.z.mul(0.5).add(0.5), claridade = dot(U.horizonte.add(U.zenite.mul(2)), vec3(0.33));
+  /* prof = profundidade, inc = inclinação da onda em xz, esp = espuma 0..1 */
+  pintaMar = (prof, inc, esp) => {
+  const Nw = normalize(vec3(o.x.mul(calma).sub(inc.x), 1, o.y.mul(calma).sub(inc.y)));
   const fres = pow(float(1).sub(max(dot(Nw, V), 0.0)), 5).mul(0.94).add(0.03);
   const R = reflect(V.negate(), Nw).toVar();
   const Rc = normalize(vec3(R.x, abs(R.y).add(0.02), R.z));
-  const uvd = w.xz.div(LADO).add(0.5);
-  const dentro = step(abs(uvd.x.sub(0.5)), 0.5).mul(step(abs(uvd.y.sub(0.5)), 0.5));
-  const prof = mix(float(16), float(16).sub(texture(td, uvd).r.mul(20)), dentro);
-  const claridade = dot(U.horizonte.add(U.zenite.mul(2)), vec3(0.33));
   const agua = mix(vec3(0.012, 0.075, 0.11), vec3(0.06, 0.34, 0.33), exp(max(prof, 0.0).mul(-0.26))).mul(claridade).mul(1.15);
   const brilho = pow(max(dot(Rc, U.sol), 0.0), 420).mul(9).add(pow(max(dot(Rc, U.sol), 0.0), 60).mul(0.55)).mul(U.disco);
   const lua = pow(max(dot(Rc, normalize(vec3(-0.45, 0.55, 0.7))), 0.0), 260).mul(0.8).mul(U.noite);
-  const crista = o.z.mul(0.5).add(0.5);
-  const espuma = smoothstep(1.5, 0.1, prof.add(crista.mul(1.4)).add(sin(time.mul(0.7).add(prof.mul(2.2))).mul(0.45))).mul(smoothstep(0.3, 0.75, crista.add(0.22)));
   const cAgua = mix(agua, ceuBase(Rc), fres).add(U.corSol.mul(brilho)).add(vec3(0.6, 0.75, 1).mul(lua));
-  m.colorNode = vec4(mix(cAgua, vec3(claridade.mul(1.1)), espuma.mul(0.75)), 1);
+  return mix(cAgua, vec3(claridade.mul(1.1)), esp); };
+  const uvd = w.xz.div(LADO).add(0.5), dentro = step(abs(uvd.x.sub(0.5)), 0.5).mul(step(abs(uvd.y.sub(0.5)), 0.5)), td_ = texture(td, uvd.mul(SEG).add(.5).div(SEG + 1)), prof = mix(float(16), td_.r.negate(), dentro);
+  const espuma = smoothstep(1.5, 0.1, prof.add(crista.mul(1.4)).add(sin(time.mul(0.7).add(prof.mul(2.2))).mul(0.45))).mul(smoothstep(0.3, 0.75, crista.add(0.22)));
+  m.colorNode = vec4(pintaMar(prof, vec2(0), espuma.mul(0.75)), 1); m.maskNode = td_.g.mul(dentro).lessThan(.5);
   const g = new THREE.RingGeometry(0.1, 6800, 96, 40).rotateX(-Math.PI / 2);
   const mar = new THREE.Mesh(g, m);
   mar.frustumCulled = false;
@@ -189,7 +195,7 @@ export function farolNoChao() {
   const facho = (o) => { const q = la.sub(fr.mul(0.02).add(0.62).mul(o)).div(larg); return exp(q.mul(q).negate()); };
   return facho(1).add(facho(-1)).mul(smoothstep(1.6, 9, fr)).mul(smoothstep(74, 8, fr));
 }
-export const texAsfalto = T.asf;
+export const texAsfalto = T.asf, texAreia = T.are;
 export const POSTE = 44; // distância entre postes de luz
 {
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide });

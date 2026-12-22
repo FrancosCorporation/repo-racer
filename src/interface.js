@@ -90,9 +90,10 @@ function fundoCorrida() {
   for (const [w, c] of [[11, 'rgba(12,16,26,.55)'], [4.5, '#f3ede2']]) { f.lineWidth = w; f.strokeStyle = c; f.beginPath(); for (let i = 0; i <= at.N; i += 4) f.lineTo(mp.x(at.px[i % at.N]), mp.z(at.pz[i % at.N])); f.closePath(); f.stroke(); }
   f.fillStyle = '#d9230f'; f.save(); f.translate(mp.x(at.px[0]), mp.z(at.pz[0])); f.rotate(Math.atan2(at.tz[0], at.tx[0])); f.fillRect(-2, -7, 4, 14); f.restore();
 }
-const MX = 540, MZ = 420, ilha = document.createElement('canvas'); ilha.width = 1000; ilha.height = 840;
+const MX = 540, MZ = 420, ilha = document.createElement('canvas'); ilha.width = 1000; ilha.height = 900;
 {
   const f = ilha.getContext('2d'); f.translate(MX, MZ); f.lineJoin = f.lineCap = 'round'; const { X, Z, borda } = CIDADE;
+  for (const [c, a, b] of [['#d9bd83', 9, 61], ['#2f8fa8', 61, 84]]) { const o = {}, p = pistas[0]; f.fillStyle = c; f.beginPath(); for (let s = 50; s <= 440; s += 10) { p.ponto(s, a, o); f.lineTo(o.x, o.z); } for (let s = 440; s >= 50; s -= 10) { p.ponto(s, b, o); f.lineTo(o.x, o.z); } f.fill(); }
   f.fillStyle = 'rgba(243,237,226,.16)'; f.fillRect(X[0] - borda, Z[0] - borda, X.at(-1) - X[0] + 2 * borda, Z.at(-1) - Z[0] + 2 * borda);
   for (const [w, c] of [[17, 'rgba(12,16,26,.6)'], [10, '#f3ede2']]) { f.lineWidth = w; f.strokeStyle = c; for (const p of [pistas[0], pistas[2]]) { f.beginPath(); for (let i = 0; i <= p.N; i += 3) f.lineTo(p.px[i % p.N], p.pz[i % p.N]); f.closePath(); f.stroke(); } f.beginPath(); for (const a of acessos) { f.moveTo(a.ax - a.dx * 12, a.az - a.dz * 12); f.lineTo(a.ax + a.dx * a.comp, a.az + a.dz * a.comp); } for (const x of X) { f.moveTo(x, Z[0]); f.lineTo(x, Z.at(-1)); } for (const z of Z) { f.moveTo(X[0], z); f.lineTo(X.at(-1), z); } f.stroke(); }
 }

@@ -3,10 +3,11 @@
 import * as THREE from 'three/webgpu';
 import { attribute, texture, uv, vec2, vec3, vec4, float, mix, smoothstep, positionLocal, positionWorld, time, sin, uniform, instanceIndex, hash, normalize, cameraPosition, length, max, dot, pow, normalView, positionViewDirection, abs, step, fract } from 'three/tsl';
 import { scene, U } from './luz.js';
-import { L, ponto, maisPerto, naPonte, naGaleria, curvatura, costa, serra, pistas, abertura, ocupado } from './pista.js';
+import { L, ponto, maisPerto, naPonte, naGaleria, curvatura, costa, serra, pistas, abertura, naPraia, ocupado } from './pista.js';
 import { altura, fita, POSTE, fbm } from './terreno.js';
 import { REPOS, PONTE, GALERIA, FRACO } from './config.js';
 import { imagem } from './logos.js';
+import { criaTorcida } from './gente.js';
 
 let sd = 4242; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647;
 const V = (x, y, z) => new THREE.Vector3(x, y, z), UM = V(1, 1, 1);
@@ -82,10 +83,12 @@ function copa(blocosCopa, tam, n) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setAttribute('tom', new THREE.Float32BufferAttribute(tom, 4)); g.setIndex(ix); return g;
 }
 const den = FRACO ? .45 : 1;
+/* construções fora da cidade [x, z, raio]; a vegetação só é plantada no fim, longe delas */
+export const obras = [], plantadas = [], plantio = []; const limpo = (raio) => ({ m }) => { const e = m.elements, k = Math.hypot(e[0], e[2]); return !obras.some(([x, z, q]) => Math.hypot(e[12] - x, e[14] - z) < q + raio * k); };
 export const LUGARES = REPOS.map((_, i) => {
   let s = L * ((i + .55) / REPOS.length);
   for (let k = 0; k < 40 && [-20, 0, 20, 30].some((d) => naPonte(s + d) || naGaleria(s + d) || abertura(costa, s + d, 1, 26) || abertura(costa, s + d, -1, 26)); k++) s += 12;
-  return { s, l: (curvatura(s - 40) > 0 ? -1 : 1) * 14.6 };
+  return { s, l: (curvatura(s - 40) > 0 || naPraia(s) ? -1 : 1) * 14.6 };
 });
 const tapaOutdoor = (p) => p && p.d < 26 && LUGARES.some((o) => { const d = o.s - p.s; return d > -7 && d < 95 && o.l * p.l > 0; });
 {
@@ -111,13 +114,13 @@ const tapaOutdoor = (p) => p && p.d < 26 && LUGARES.some((o) => { const d = o.s 
   for (let s = 0; s < L; s += 13) if (Math.sin(s * .011) > .55 && !naPonte(s) && !naGaleria(s)) { const q = ponto(s, -14.5), c = cabe(q.x, q.z, 12); if (c && c.ny > .8 && !tapaOutdoor(c.p)) cip.push({ m: mat(V(q.x, c.y - .2, q.z), r() * 6, .95 + r() * .3) }); }
   for (let i = 0; i < 5200 * den; i++) { const s = r() * L, l = (r() < .55 ? -1 : 1) * (11.3 + r() * r() * 46); if (naPonte(s)) continue; const q = ponto(s, l), c = cabe(q.x, q.z, 11); if (!c || c.ny < .7) continue; arb.push({ m: mat(V(q.x, c.y - .1, q.z), r() * 6.28, V(.6 + r() * .9, .5 + r() * .9, .6 + r() * .9)) }); }
   const curto = FRACO ? 330 : 620;
-  semeia(gPin, mPin, pin, { longe: curto }); semeia(gTr, pintado, pin, { longe: 330 }); semeia(gCip, mCip, cip, { longe: curto }); semeia(gArb, mArb, arb, { longe: 210, lado: 120, sombra: false });
+  plantio.push(() => { const p = pin.filter(limpo(4.6)); plantadas.push(...p.map(({ m }) => [m.elements[12], m.elements[14], 4.6 * Math.hypot(m.elements[0], m.elements[2])])); semeia(gPin, mPin, p, { longe: curto }); semeia(gTr, pintado, p, { longe: 330 }); semeia(gCip, mCip, cip.filter(limpo(1.6)), { longe: curto }); semeia(gArb, mArb, arb.filter(limpo(1.5)), { longe: 210, lado: 120, sombra: false }); });
   // pedras, na costa e nas encostas
   const gp = new THREE.IcosahedronGeometry(1, 3), pp = gp.attributes.position;
   for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i), z = pp.getZ(i), k = .72 + .55 * fbm(x * 1.7 + 9 + y, z * 1.7 + 4 - y * .6, 4); pp.setXYZ(i, x * k, y * k * .8, z * k); }
   gp.computeVertexNormals();
   for (let i = 0; i < 1500 * den; i++) { const s = r() * L, l = r() < .7 ? 16 + r() * 85 : -(14 + r() * 40), q = ponto(s, l), y = altura(q.x, q.z), p = maisPerto(q.x, q.z, 3); if (y < -7 || (p && p.d < 14) || ocupado(q.x, q.z, 3)) continue; const t = y < 2 ? .8 + r() * r() * 5.5 : .4 + r() * r() * 2.2; ped.push({ m: mat(V(q.x, y, q.z), r() * 6, V(t, t * (.7 + r() * .8), t), r(), r()), c: new THREE.Color(.30, .27, .235).multiplyScalar(.6 + r() * .55) }); }
-  semeia(gp, new THREE.MeshStandardMaterial({ roughness: .9, flatShading: false }), ped, { longe: 420, cor: true });
+  plantio.push(() => semeia(gp, new THREE.MeshStandardMaterial({ roughness: .9, flatShading: false }), ped.filter(limpo(1.1)), { longe: 420, cor: true }));
   // capim na beira da pista
   if (!FRACO) {
     const pos = [], nor = [], tom = [], ix = [];
@@ -139,7 +142,7 @@ const tapaOutdoor = (p) => p && p.d < 26 && LUGARES.some((o) => { const d = o.s 
   const est = [], g = junta([[caixa(.12, 1, .1, 0, .3, 0), 0x777a7e], [caixa(.02, .08, .07, -.07, .66, 0), 0xffa030, .8]]), o = {};
   for (const pista of [costa, serra]) for (const l of [-1, 1]) {
     // trechos contínuos entre as aberturas dos acessos
-    const n = Math.round(pista.L / 4), livre = [...Array(n + 1).keys()].map((i) => !abertura(pista, i * pista.L / n, l)); let ini = -1;
+    const n = Math.round(pista.L / 4), livre = [...Array(n + 1).keys()].map((i) => !abertura(pista, i * pista.L / n, l) && !(pista === costa && l > 0 && naPraia(i * pista.L / n))); let ini = -1;
     for (let i = 0; i <= n; i++) {
       if (livre[i] && ini < 0) ini = i; if (ini >= 0 && (!livre[i] || i === n)) { const fim = livre[i] ? i : i - 1; if (fim > ini) { const k = new THREE.Mesh(fita([[l * 9.42, .82], [l * 9.33, .74], [l * 9.42, .64], [l * 9.33, .54], [l * 9.42, .46]], { pista, de: ini * pista.L / n, ate: fim * pista.L / n, passo: 4 }), m); k.castShadow = k.receiveShadow = true; scene.add(k); } ini = -1; }
       if (livre[i] && i < n) { pista.ponto(i * pista.L / n, l * 9.5 * pista.e, o); est.push({ m: mat(V(o.x, o.y - .1, o.z), Math.atan2(o.rx * l, o.rz * l) - Math.PI / 2, 1) }); }
@@ -194,8 +197,9 @@ const tapaOutdoor = (p) => p && p.d < 26 && LUGARES.some((o) => { const d = o.s 
   const A = [], B = [], C = [];
   for (const [cx, cz, n, ra] of [[-130, -60, 60, 95], [340, 130, 24, 60], [-400, -190, 26, 60], [180, -290, 22, 60], [215, 270, 26, 50]]) for (let i = 0; i < n; i++) {
     const a = r() * 6.28, d = Math.sqrt(r()) * ra, x = cx + Math.cos(a) * d * 1.4, z = cz + Math.sin(a) * d, p = maisPerto(x, z, 3), y = altura(x, z); if (y < 5 || (p && p.d < 21) || ocupado(x, z, 12)) continue;
+    if (Math.max(...[[6, 0], [-6, 0], [0, 6], [0, -6]].map(([a, b]) => Math.abs(altura(x + a, z + b) - y))) > 3.4) continue; // barranco não segura casa
     if (it.some((q) => Math.hypot(q[0] - x, q[1] - z) < 10.5)) continue; it.push([x, z]);
-    const e = .85 + r() * .5; [A, B, C][i % 3].push({ m: mat(V(x, y - .4, z), Math.round(r() * 4) * 1.57 + r() * .3, V(e, e * (.9 + r() * .5), e)) });
+    const e = .85 + r() * .5; obras.push([x, z, 6.8 * e]); [A, B, C][i % 3].push({ m: mat(V(x, y - .4, z), Math.round(r() * 4) * 1.57 + r() * .3, V(e, e * (.9 + r() * .5), e)) });
   }
   [[A, 0xe8dcc6], [B, 0xe3b98a], [C, 0xf0ebe0]].forEach(([l, c]) => semeia(casa(c), pintado, l, { longe: 1300, lado: 260 }));
 }
@@ -261,18 +265,15 @@ export function cartazes() {
 }
 
 /* --- arquibancada com torcida, na largada --- */
-export let gente, mGente;
 {
   const l = [], o = {}; ponto(38, -19.5, o); const b = mat(V(o.x, o.y, o.z), Math.atan2(o.rx, o.rz), 1);
   for (let i = 0; i < 6; i++) l.push([caixa(64, .9, 1.5, 0, .2 + i * .8, -i * 1.5).applyMatrix4(b), i % 2 ? 0xbdb4a4 : 0xa89f90]);
   l.push([caixa(66, .3, 11, 0, 10, -4.5).applyMatrix4(b), 0xf0e9dc]); for (let i = -4; i <= 4; i++) l.push([caixa(.35, 11, .35, i * 8, 4.5, -9.4).applyMatrix4(b), 0x33363b]);
   l.push([caixa(66, .9, .12, 0, 9.7, 1.05).applyMatrix4(b), 0xd9230f]);
   const m = new THREE.Mesh(junta(l), pintado); m.castShadow = m.receiveShadow = true; scene.add(m);
-  const g = gente = junta([[new THREE.CapsuleGeometry(.23, .42, 2, 7).translate(0, .42, 0), 0xffffff], [new THREE.SphereGeometry(.14, 7, 6).translate(0, .96, 0), 0xc98f6b]]);
-  const mt = mGente = new THREE.MeshStandardNodeMaterial({ roughness: .9 }); mt.colorNode = vec4(attribute('tom', 'vec4').rgb, 1);
-  mt.positionNode = positionLocal.add(vec3(0, max(sin(time.mul(7).add(hash(instanceIndex).mul(6.28))), 0).mul(.16), 0));
-  const it = []; for (let i = 0; i < 6; i++) for (let k = 0; k < 92; k++) if (r() < .84) it.push({ m: new THREE.Matrix4().multiplyMatrices(b, mat(V(-31.5 + k * .69 + r() * .2, .65 + i * .8, -i * 1.5), 0, .95 + r() * .2)), c: [0xd9230f, 0xf0e9dc, 0x0d5c75, 0xf2a007, 0x2b2f38, 0x5a8f4a][r() * 6 | 0] });
-  semeia(g, mt, it, { longe: 260, lado: 400, cor: true, sombra: false });
+  for (let i = -3; i <= 3; i++) { const p = V(i * 10, 0, -4.5).applyMatrix4(b); obras.push([p.x, p.z, 7.5]); }
+  const it = [], q = V(0, 0, 0), ry = Math.atan2(o.rx, o.rz); for (let i = 0; i < 6; i++) for (let k = 0; k < 92; k++) if (r() < (FRACO ? .35 : .84)) { q.set(-31.5 + k * .69 + r() * .2, .65 + i * .8, -i * 1.5).applyMatrix4(b); it.push({ x: q.x, y: q.y, z: q.z, ry }); }
+  criaTorcida(it, r);
 }
 
 /* --- veleiros e balões --- */
@@ -292,3 +293,4 @@ export function animaCenario(t) {
   for (const v of vagantes) { if (v.t === 'balao') { v.m.position.y = v.y + Math.sin(t * .2 + v.f) * 4; v.m.rotation.y = t * .03; } else { v.m.rotation.z = Math.sin(t * .8 + v.f) * .06; v.m.position.y = .1 + Math.sin(t * .6 + v.f) * .15; } }
   farol.userData.feixe.rotation.y = t * .55;
 }
+{ const p = farol.position; obras.push([p.x, p.z, 9]); for (const f of plantio) f(); }

@@ -1,6 +1,6 @@
 /* Todo o som é sintetizado na hora: motor, vento, pneus e uma trilha original
    (synthwave, 112 BPM, lá menor). Nenhum arquivo de áudio. */
-let ctx = null, mestre, bEfe, bMus, mot, ven, pneu, ruido, relogio = 0, mudo = false;
+let ctx = null, mestre, bEfe, bMus, mot, ven, onda, pneu, ruido, relogio = 0, mudo = false;
 const cam = {}; let nivel = 0, passoN = 0, prox = 0;
 const BPM = 112, SEMI = 60 / BPM / 4, hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
@@ -23,6 +23,7 @@ export function inicia(outro) {
     mot = { g, lp, a, b, c, lfo, ad, as, ap };
   }
   { const g = ganho(0, bEfe), f = filtro('bandpass', 400, .6, g); sopro(f); ven = { g, f }; }
+  { const g = ganho(0, bEfe), f = filtro('lowpass', 700, .3, g); sopro(f); onda = { g, f }; }
   { const g = ganho(0, bEfe), f = filtro('bandpass', 1050, 5, g), t = ganho(.05, g); sopro(f); osc('triangle', 760, t); osc('sine', 5.3, ganho(170, f.frequency)); pneu = { g }; }
   for (const n of ['pad', 'baixo', 'arp', 'solo', 'bumbo', 'caixa', 'prato']) cam[n] = ganho(0, bMus);
   const l = ctx.createDelay(1), r = ctx.createDelay(1), pl = ctx.createStereoPanner(), pr = ctx.createStereoPanner(), fb = ctx.createGain(); fb.gain.value = .36; pl.pan.value = -.7; pr.pan.value = .7; l.delayTime.value = SEMI * 3; r.delayTime.value = SEMI * 3;
@@ -45,6 +46,7 @@ export function motor(v01, acel, boost, ligado = 1) {
   vai(mot.as.gain, boost ? .16 : 0, .1); vai(mot.ap.frequency, boost ? 1900 : 900, .35);
 }
 export function vento(v) { if (ctx) { vai(ven.g.gain, v * v * .55); vai(ven.f.frequency, 260 + v * 900); } }
+export function mar(v) { if (ctx) { vai(onda.g.gain, v * v * .8, .25); vai(onda.f.frequency, 350 + v * 1100, .25); } }
 export function canta(v) { if (ctx) vai(pneu.g.gain, v * .5, .04); }
 
 function nota(tipo, f, t, dur, vol, para, { at = .005, corte = 0, fim = 0, det = 0 } = {}) {

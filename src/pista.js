@@ -73,9 +73,22 @@ export const acessos = [[RX[2], RET.z1, 0, 1, costa], [RET.x0, RZ[2], -1, 0, cos
 export const noAcesso = (a, x, z) => { const t = (x - a.ax) * a.dx + (z - a.az) * a.dz, q = (x - a.ax) * -a.dz + (z - a.az) * a.dx, k = Math.max(0, Math.min(1, t / a.comp)); return { t, q, y: H + (a.yb - H) * k * k * (3 - 2 * k) }; };
 /* abertura no guarda-corpo onde um acesso encontra a pista */
 export const abertura = (pista, s, l, folga = 9) => acessos.some((a) => a.pista === pista && Math.sign(l) === a.lado && Math.abs(mod(s - a.s + pista.L / 2, pista.L) - pista.L / 2) < folga);
-/* terreno já ocupado por cidade, serra ou acesso: nada nasce aqui */
+/* --- praia: em frente à avenida principal, do lado do mar da pista da costa ---
+   s0..s1 = trecho, beira = l onde a água parada encontra a areia (nível 0) */
+export const PRAIA = { s0: 48, s1: 440, beira: 61 };
+const sua = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, q0 = {};
+export const pesoPraia = (s) => sua(18, 58, s) * (1 - sua(432, 474, s));
+export const naPraia = (s) => s > PRAIA.s0 && s < PRAIA.s1;
+/* altura do chão: calçadão no nível da rua, areia descendo suave e fundo raso */
+export function areia(s, l) {
+  const y = ponto(s, Math.min(l, 9.5), q0).y; if (l < 21) return y + .1 * sua(8.3, 9.3, l);
+  if (l < 48) { const t = (l - 21) / 27; return y + .1 + (.9 - y - .1) * (t * t * (3 - 2 * t) * .35 + t * .65); }
+  return l < 61 ? .9 * (61 - l) / 13 : -(l - 61) * .055 - Math.max(0, l - 110) * .25;
+}
+/* terreno já ocupado por cidade, serra, praia ou acesso: nada nasce aqui */
 export function ocupado(x, z, folga = 0) {
   if (foraDaCidade(x, z) < 5 + folga) return true;
   const p = serra.maisPerto(x, z, 1); if (p && p.d < 10.5 + folga) return true;
+  const b = costa.maisPerto(x, z, 4); if (b && b.l > 7 && b.l < 140 && b.s > 22 - folga && b.s < 468 + folga) return true;
   return acessos.some((a) => { const q = noAcesso(a, x, z); return q.t > -2 && q.t < a.comp + 2 && Math.abs(q.q) < 11 + folga; });
 }

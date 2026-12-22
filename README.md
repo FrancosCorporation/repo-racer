@@ -21,6 +21,8 @@ Uma cidade à beira-mar para explorar de carro, no navegador. Os 13 repositório
 
 S ou seta para baixo freia e dá ré.
 
+A avenida principal termina na praia: atravesse a pista, passe pelo calçadão e desça até a água. Se o carro for fundo demais, volta para a avenida.
+
 ## Corridas
 
 | Pista | Volta | Como é |

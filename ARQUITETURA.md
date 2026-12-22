@@ -10,6 +10,8 @@ O navegador carrega `index.html`, `jogo.css`, `jogo.js` e `assets/`. Os dois arq
 | `terreno.js` | Ilha, mar e asfalto |
 | `cenario.js` | Árvores, ponte, galeria, vila, farol, outdoors, público |
 | `cidade.js` | Prédios, lojas, vagas, arcos dos eventos e barreiras |
+| `praia.js` | Calçadão, areia, ondas, quiosques e guarda-sóis |
+| `gente.js` | Pedestres, banhistas e torcida: corpo, animação e desvio do carro |
 | `logos.js` | Logo de cada repositório, em SVG |
 | `carro.js` | Os três modelos de carro |
 | `estudio.js` | Garagem, com o carro sempre inteiro na área livre da tela |
