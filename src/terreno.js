@@ -6,8 +6,8 @@ import {
   transformNormalToView, abs, max, min, pow, dot, reflect, time, fract, step, sin, length, exp, normalWorldGeometry
 } from 'three/tsl';
 import { scene, U, ceuBase } from './luz.js';
-import { L, N, DS, MEIA, ponto, maisPerto, px, py, pz, kk, naPonte, naGaleria, curvatura } from './pista.js';
-import { FRACO } from './config.js';
+import { N, DS, maisPerto, px, py, pz, naPonte, costa, serra, acessos, noAcesso, foraDaCidade } from './pista.js';
+import { FRACO, CIDADE } from './config.js';
 import { ruido } from './ruido.js';
 
 /* --- ruído em JS --- */
@@ -35,7 +35,7 @@ export function altura(x, z) {
     nat = hr * (1 - ss(6, larg, d)) + (fbm(x * .03, z * .03) - .62) * 9 * ss(10, 40, d) - 26 * ss(larg * .55, larg + 60, d);
     nat += (crista(x * .02, z * .02) - .5) * 9 * ss(16, 50, d) * (1 - ss(larg * .7, larg + 20, d));
   } else {     // miolo da ilha: serra
-    const morro = Math.exp(-((x - 120) ** 2 + (z + 60) ** 2) / 26000) * 135 + Math.exp(-((x + 230) ** 2 + (z - 40) ** 2) / 22000) * 85;
+    const morro = Math.exp(-((x - 186) ** 2 + (z + 105) ** 2) / 9000) * 105 + Math.exp(-((x + 130) ** 2 + (z + 85) ** 2) / 7500) * 62;
     nat = hr + (24 - hr) * ss(25, 150, d) + ss(8, 130, d) * (morro * (.55 + crista(x * .008, z * .008) * .75) + (fbm(x * .012, z * .012) - .42) * 46);
     nat += (crista(x * .035, z * .035) - .55) * 13 * ss(12, 50, d);
   }
@@ -45,8 +45,14 @@ export function altura(x, z) {
   nat = nat * (1 - b) - 14 * b;
   // perto da pista o terreno acompanha o asfalto (menos na ponte)
   const cola = (1 - ss(11, 36, d)) * (1 - b * ss(0, 1, naPonte(i * DS) ? 1 : 0));
-  return nat * (1 - cola) + (hr - .9 - Math.max(-9, Math.min(9, l)) * .02) * cola;
+  let y = nat * (1 - cola) + (hr - .9 - Math.max(-9, Math.min(9, l)) * .02) * cola;
+  // cidade plana, estrada da serra e acessos assentam o terreno
+  const c = 1 - ss(0, 40, foraDaCidade(x, z)); y += (CIDADE.h - .6 - y) * c;
+  const q = serra.maisPerto(x, z, 1); if (q) { const k = 1 - ss(9, 34, q.d); y += (py2(q.i) - .9 - y) * k * (1 - c); }
+  for (const a of acessos) { const e = noAcesso(a, x, z), k = (1 - ss(10, 26, Math.abs(e.q))) * ss(-6, 0, e.t) * (1 - ss(a.comp, a.comp + 6, e.t)); if (k > 0) y += (e.y - .9 - y) * k; }
+  return y;
 }
+const py2 = (i) => serra.py[i];
 
 const carrega = new THREE.TextureLoader();
 export const aniso = { v: 8 };
@@ -70,7 +76,7 @@ export const mapaAltura = new Float32Array((SEG + 1) ** 2);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i), y = altura(x, z);
     p.setY(i, y); mapaAltura[i] = y;
-    dist[i] = Math.min(60, maisPerto(x, z, 2)?.d ?? 60);
+    dist[i] = Math.min(60, maisPerto(x, z, 2)?.d ?? 60, serra.maisPerto(x, z, 2)?.d ?? 60, foraDaCidade(x, z) + 4);
   }
   g.setAttribute('dist', new THREE.BufferAttribute(dist, 1));
   g.computeVertexNormals();
@@ -154,16 +160,17 @@ export const mapaAltura = new Float32Array((SEG + 1) ** 2);
   scene.add(mar);
 }
 
-/* --- fita ao longo da pista: perfil = [[l, dy], ...] --- */
-export function fita(perfil, { de = 0, ate = L, passo = DS, capa = null } = {}) {
+/* --- fita ao longo da pista: perfil = [[l, dy], ...]; pistas estreitas
+   encolhem o perfil, mas guardam a medida original para o desenho do asfalto --- */
+export function fita(perfil, { pista = costa, de = 0, ate = pista.L, passo = pista.DS } = {}) {
   const n = Math.round((ate - de) / passo), P = perfil.length, pos = [], la = [], sa = [], ka = [], ix = [], o = {};
   for (let i = 0; i <= n; i++) {
-    const s = de + (ate - de) * i / n; ponto(s, 0, o);
-    const k = curvatura(s);
-    for (const [l, dy] of perfil) {
-      const lim = Math.max(-9.5, Math.min(9.5, l));
-      pos.push(o.x + o.rx * l, o.y - lim * o.bank + (capa ? capa(s, l, dy) : dy), o.z + o.rz * l);
-      la.push(l); sa.push(s); ka.push(k);
+    const s = de + (ate - de) * i / n; pista.ponto(s, 0, o);
+    const k = pista.curvatura(s);
+    for (const [l0, dy] of perfil) {
+      const l = l0 * pista.e, lim = Math.max(-9.5, Math.min(9.5, l));
+      pos.push(o.x + o.rx * l, o.y - lim * o.bank + dy, o.z + o.rz * l);
+      la.push(l0); sa.push(s); ka.push(k);
     }
     if (i < n) for (let j = 0; j < P - 1; j++) { const a = i * P + j; ix.push(a, a + 1, a + P, a + 1, a + P + 1, a + P); }
   }
@@ -176,6 +183,13 @@ export function fita(perfil, { de = 0, ate = L, passo = DS, capa = null } = {}) 
   return g;
 }
 
+/* farol do jogador iluminando o próprio chão: dois fachos que abrem à frente */
+export function farolNoChao() {
+  const df = positionWorld.xz.sub(U.carro.xy), fr = dot(df, U.carro.zw), la = df.x.mul(U.carro.w).sub(df.y.mul(U.carro.z)), larg = fr.mul(0.17).add(0.55);
+  const facho = (o) => { const q = la.sub(fr.mul(0.02).add(0.62).mul(o)).div(larg); return exp(q.mul(q).negate()); };
+  return facho(1).add(facho(-1)).mul(smoothstep(1.6, 9, fr)).mul(smoothstep(74, 8, fr));
+}
+export const texAsfalto = T.asf;
 export const POSTE = 44; // distância entre postes de luz
 {
   const m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide });
@@ -209,12 +223,15 @@ export const POSTE = 44; // distância entre postes de luz
   // poças de luz dos postes, à noite
   const ds = abs(fract(s.div(POSTE)).sub(0.5)).mul(POSTE);
   const luz = exp(ds.mul(ds).negate().div(75).sub(l.sub(4).mul(l.sub(4)).div(46)));
-  // farol do jogador iluminando o próprio asfalto: dois fachos que abrem à frente
-  const df = positionWorld.xz.sub(U.carro.xy), fr = dot(df, U.carro.zw), la = df.x.mul(U.carro.w).sub(df.y.mul(U.carro.z)), larg = fr.mul(0.17).add(0.55);
-  const facho = (o) => { const q = la.sub(fr.mul(0.02).add(0.62).mul(o)).div(larg); return exp(q.mul(q).negate()); };
-  const farol = facho(1).add(facho(-1)).mul(smoothstep(1.6, 9, fr)).mul(smoothstep(74, 8, fr));
+  const farol = farolNoChao();
   m.emissiveNode = c.mul(U.noite).mul(vec3(1, 0.66, 0.36).mul(luz).mul(2.3).add(vec3(1, 0.93, 0.78).mul(farol).mul(1.9)));
-  const g = fita([[-13, -5.5], [-9.6, -.35], [-7.8, -.03], [-7, 0], [-3.5, .03], [0, .05], [3.5, .03], [7, 0], [7.8, -.03], [9.6, -.35], [13, -5.5]]);
-  const pista = new THREE.Mesh(g, m); pista.receiveShadow = true;
-  scene.add(pista);
+  const perfil = [[-13, -5.5], [-9.6, -.35], [-7.8, -.03], [-7, 0], [-3.5, .03], [0, .05], [3.5, .03], [7, 0], [7.8, -.03], [9.6, -.35], [13, -5.5]];
+  for (const pista of [costa, serra]) { const k = new THREE.Mesh(fita(perfil, { pista }), m); k.receiveShadow = true; scene.add(k); }
+  // ruas de acesso, da cidade até as pistas
+  for (const a of acessos) {
+    const pos = [], la = [], sa = [], ka = [], ix = [], n = Math.ceil(a.comp / 3);
+    for (let i = 0; i <= n; i++) { const t = a.comp * i / n, x = a.ax + a.dx * t, z = a.az + a.dz * t, y = noAcesso(a, x, z).y + .06 * Math.min(1, t / 6); for (const [l, dy] of perfil) { const w = i === n ? Math.max(-7, Math.min(7, l)) : l; pos.push(x - a.dz * w, y + (w === l ? dy : 0), z + a.dx * w); la.push(l); sa.push(24 + t); ka.push(0); } if (i < n) for (let j = 0; j < perfil.length - 1; j++) { const q = i * perfil.length + j, r = q + perfil.length; ix.push(q, q + 1, r, q + 1, r + 1, r); } }
+    const g = new THREE.BufferGeometry(); for (const [nm, v, d] of [['position', pos, 3], ['lat', la, 1], ['comp', sa, 1], ['curva', ka, 1]]) g.setAttribute(nm, new THREE.Float32BufferAttribute(v, d)); g.setIndex(ix); g.computeVertexNormals();
+    const k = new THREE.Mesh(g, m); k.receiveShadow = true; scene.add(k);
+  }
 }

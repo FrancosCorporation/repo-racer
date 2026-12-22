@@ -20,24 +20,38 @@ export const PERFIL = GH;
 
 /* top: m/s · acc: m/s² · grip: aceleração lateral · drift: quanto o drift rende */
 export const CARS = [
-  { name: 'Brisa', spec: 'Equilibrado', color: 0xd9230f, top: 74, acc: 19, grip: 38, drift: 1.0 },
-  { name: 'Marola', spec: 'Mais rápido na reta', color: 0x0d5c75, top: 78, acc: 17.5, grip: 34, drift: 1.0 },
-  { name: 'Falésia', spec: 'Drift rende mais nitro', color: 0xe8e4da, top: 72, acc: 20, grip: 36, drift: 1.45 }
+  { name: 'Brisa', modelo: 'cunha', spec: 'Motor central, equilibrado', color: 0xd9230f, top: 74, acc: 19, grip: 38, drift: 1.0 },
+  { name: 'Marola', modelo: 'gt', spec: 'Gran turismo, voa na reta', color: 0x0d5c75, top: 78, acc: 17.5, grip: 34, drift: 1.0 },
+  { name: 'Falésia', modelo: 'rali', spec: 'Rali, o drift rende mais nitro', color: 0xe8e4da, top: 72, acc: 20, grip: 36, drift: 1.45 }
 ];
+export const CORES = [0xd9230f, 0xe8a013, 0x1f7a4d, 0x0d5c75, 0x2b3a8c, 0x6d2a7a, 0xe8e4da, 0x1b1d22];
 
 export const NIVEIS = [
-  { name: 'Fácil', skill: 0.83, elastico: 0.16 },
-  { name: 'Médio', skill: 0.865, elastico: 0.12 },
-  { name: 'Difícil', skill: 0.93, elastico: 0.07 }
+  { name: 'Fácil', skill: 0.79, elastico: 0.2 },
+  { name: 'Médio', skill: 0.84, elastico: 0.15 },
+  { name: 'Difícil', skill: 0.92, elastico: 0.09 }
 ];
 
-export const VOLTAS = 3;
 /* Traçado: x, altura, z. O mar fica sempre do lado direito. */
 export const TRACADO = [
   [-260, 6, 330], [-60, 6, 360], [150, 7, 340], [330, 10, 250], [400, 17, 90], [335, 27, -60],
   [395, 39, -210], [300, 52, -340], [120, 60, -365], [15, 57, -255], [-70, 47, -150],
   [-205, 37, -185], [-330, 30, -310], [-475, 23, -245], [-490, 16, -80], [-420, 12, 60],
   [-465, 9, 200], [-405, 7, 305]
+];
+const SERRA = [
+  [155, 10, 118], [172, 12, 178], [228, 16, 196], [268, 23, 150], [262, 31, 88], [208, 39, 48], [246, 46, -2], [276, 53, -88],
+  [262, 60, -178], [190, 65, -232], [104, 65, -222], [72, 58, -150], [122, 50, -98], [98, 41, -42], [146, 28, -6], [152, 17, 52]
+];
+/* Cidade: malha regular de ruas. X e Z são os eixos das ruas. */
+export const CIDADE = { X: [-285, -190, -95, 0, 95], Z: [30, 112, 194, 276], h: 7, rua: 8, borda: 12 };
+const RX = CIDADE.X, RZ = CIDADE.Z;
+const CENTRO = [[-150, 3], [3, 3], [3, 2], [4, 2], [4, 1], [2, 1], [2, 0], [0, 0], [0, 1], [1, 1], [1, 2], [0, 2], [0, 3]].map(([a, b], i) => i ? [RX[a], RZ[b]] : [a, RZ[b]]);
+/* hora: [início, fim]: 0 pôr do sol, 1 crepúsculo, 2 noite */
+export const PISTAS = [
+  { nome: 'Costa', frase: 'A volta da ilha, do pôr do sol à noite', tracado: TRACADO, voltas: 3, hora: [0, 2.25], e: 1, muro: 8.5, passo: 14 },
+  { nome: 'Centro', frase: 'Curvas de 90 graus entre os prédios, à noite', esquinas: CENTRO, voltas: 3, hora: [1.5, 2], e: 1, muro: 7.3, passo: 3 },
+  { nome: 'Serra', frase: 'Subida estreita e descida em curvas', tracado: SERRA, voltas: 3, hora: [.1, .8], e: .82, muro: 6.9, passo: 14 }
 ];
 export const PONTE = [0.79, 0.885]; // trecho da volta, 0..1
 export const GALERIA = [0.355, 0.42];

@@ -43,13 +43,13 @@ export function fogos(x, y, z) { const c = [[9, 3, 1], [2, 6, 9], [9, 7, 2], [9,
 
 /* --- imagem final --- */
 export const P = { vel: uniform(0), solUV: uniform(new THREE.Vector2(.5, .5)), raios: uniform(0), escuro: uniform(0) };
-let pipe = null, usa = -1;
+let passe = null, pipe = null, usa = -1;
 export function montaImagem(nivel) {
   if (nivel === usa) return; usa = nivel;
-  pipe?.dispose(); pipe = null;
+  pipe?.dispose(); pipe = passe = null;
   if (nivel === 0) return; // sem pós-processamento: desenho direto
   pipe = new THREE.RenderPipeline(renderer); pipe.outputColorTransform = false;
-  const cena = pass(scene, camera, { samples: nivel > 1 ? 4 : 0 }), tx = cena.getTextureNode();
+  const cena = passe = pass(scene, camera, { samples: nivel > 1 ? 4 : 0 }), tx = cena.getTextureNode();
   const st = screenUV, d = st.sub(0.5), raio = dot(d, d);
   // borrão de velocidade só nas bordas; o centro fica nítido
   const pulo = d.mul(raio).mul(P.vel).mul(0.042), gr = interleavedGradientNoise(screenCoordinate);
@@ -67,10 +67,11 @@ export function montaImagem(nivel) {
   pipe.outputNode = vec4(o.mul(float(1).sub(P.escuro)), 1);
 }
 const vs = new THREE.Vector3();
-export function desenha(vel, luzDir) {
+export function desenha(vel, luzDir, cena = scene, cam = camera) {
+  if (passe) { passe.scene = cena; passe.camera = cam; }
   P.vel.value = vel;
   vs.copy(luzDir).multiplyScalar(1000).add(camera.position).project(camera);
   const fora = Math.max(Math.abs(vs.x), Math.abs(vs.y)); P.solUV.value.set(vs.x * .5 + .5, .5 - vs.y * .5);
-  P.raios.value = vs.z < 1 && U.disco.value > .1 ? Math.max(0, 1.35 - fora) * U.disco.value : 0;
-  pipe ? pipe.render() : renderer.render(scene, camera);
+  P.raios.value = cena === scene && vs.z < 1 && U.disco.value > .1 ? Math.max(0, 1.35 - fora) * U.disco.value : 0;
+  pipe ? pipe.render() : renderer.render(cena, cam);
 }

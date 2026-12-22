@@ -1,10 +1,10 @@
 # Repo Racer
 
-Corrida arcade no navegador: três voltas numa ilha, largando no pôr do sol e chegando de noite. Os sete rivais e os outdoors da pista são os repositórios da FrancosCorporation.
+Uma cidade à beira-mar para explorar de carro, no navegador. Os 13 repositórios da FrancosCorporation são lojas: estacione na vaga e entre. Três eventos na rua levam às corridas.
 
 **[Jogar agora](https://francoscorporation.github.io/repo-racer/)**
 
-![Carros correndo à beira-mar no pôr do sol](preview.jpg)
+![Carro vermelho na cidade, em frente à loja de um repositório](preview.jpg)
 
 ## Controles
 
@@ -13,11 +13,23 @@ Corrida arcade no navegador: três voltas numa ilha, largando no pôr do sol e c
 | Dirigir | WASD ou setas | Analógico e gatilhos | Arraste no lado esquerdo |
 | Drift, enche o nitro | Espaço | B ou RB | Drift |
 | Nitro | Shift | X ou LB | Nitro |
+| Entrar na loja, no evento ou na garagem | E | Direcional para cima | Botão na tela |
 | Câmera | C | Y | |
+| Voltar para a rua | R | | |
 | Pausa | Esc | | |
 | Som | M | | |
 
-Andar no vácuo de um rival também enche o nitro. No fim da corrida, cada rival do resultado leva ao repositório dele.
+S ou seta para baixo freia e dá ré.
+
+## Corridas
+
+| Pista | Volta | Como é |
+| --- | --- | --- |
+| Costa | 3,0 km | A volta da ilha, do pôr do sol à noite |
+| Centro | 1,4 km | Curvas de 90 graus entre os prédios, à noite |
+| Serra | 1,2 km | Subida estreita e descida em curvas |
+
+São três voltas contra sete rivais, em três dificuldades. Andar no vácuo de um rival enche o nitro.
 
 ## Rodar no computador
 
@@ -35,6 +47,7 @@ Abra `http://localhost:8080`. Com Docker: `docker compose up --build`.
 npm install
 npm run dev     # recompila a cada recarga, em http://127.0.0.1:8080
 npm run build   # gera jogo.js e jogo.css, que vão no commit
+npm run logos   # gera assets/logos/*.svg
 ```
 
 A divisão dos arquivos está em [ARQUITETURA.md](ARQUITETURA.md), e as licenças de terceiros em [assets/CREDITOS.md](assets/CREDITOS.md). O jogo usa a licença [MIT](LICENSE).
