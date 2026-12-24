@@ -1,5 +1,7 @@
 # Plano | repo-racer
 
+**Regra de limpeza:** ao terminar cada tarefa, apague o que você criou para testar ou gerar (temporários, bancos e volumes de teste, contêineres, imagens, builds, capturas, logs) e confira que saiu; reutilize o mesmo banco de teste; nunca apague o que não criou, dados reais, saves, entregas ou o que outra sessão esteja usando.
+
 Pendências, próximos passos e decisões em aberto.
 
 ## Consolidado em 22/12/2026
